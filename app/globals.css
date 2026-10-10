@@ -3,15 +3,24 @@
 
 @theme {
   /* Màu thương hiệu Liu Shan Men */
-  --color-brand: #9b2b27;          /* đỏ logo: nút, link, tab đang chọn */
-  --color-brand-dark: #8e1b1b;     /* đỏ đậm: nền hero, banner tiêu đề */
-  --color-brand-bright: #c0392b;   /* đỏ sáng: CTA trên nền tối */
-  --color-ink: #2a0f0f;            /* chữ chính, nền footer/banner tối */
-  --color-cream: #fbf6ef;          /* nền trang */
-  --color-sand: #f0e4d4;           /* khung ảnh, trạng thái disabled */
-  --color-sand-line: #d9c7b0;      /* viền thẻ, ô nhập */
-  --color-gold: #e3c27a;           /* chữ nhấn trên nền đỏ */
-  --color-muted: #6b4a45;          /* chữ phụ */
+  --color-brand: #9b2b27;
+  /* đỏ logo: nút, link, tab đang chọn */
+  --color-brand-dark: #8e1b1b;
+  /* đỏ đậm: nền hero, banner tiêu đề */
+  --color-brand-bright: #c0392b;
+  /* đỏ sáng: CTA trên nền tối */
+  --color-ink: #2a0f0f;
+  /* chữ chính, nền footer/banner tối */
+  --color-cream: #fbf6ef;
+  /* nền trang */
+  --color-sand: #f0e4d4;
+  /* khung ảnh, trạng thái disabled */
+  --color-sand-line: #d9c7b0;
+  /* viền thẻ, ô nhập */
+  --color-gold: #e3c27a;
+  /* chữ nhấn trên nền đỏ */
+  --color-muted: #6b4a45;
+  /* chữ phụ */
 
   /* Bo góc: vuông, đúng tinh thần logo bát giác */
   --radius-sm: 0px;
@@ -19,7 +28,8 @@
   --radius-lg: 0px;
 
   /* Chiều rộng tối đa của trang */
-  --breakpoint-2xl: 90rem; /* 1440px */
+  --breakpoint-2xl: 90rem;
+  /* 1440px */
 }
 
 /* Font được khai báo bằng next/font (xem layout.tsx) */
@@ -28,32 +38,99 @@
   --font-display: var(--font-playfair), ui-serif, Georgia, serif;
 }
 
-@layer base {
-  body {
-    @apply bg-cream font-sans text-ink antialiased;
-  }
-  h1, h2, h3 {
-    @apply font-display;
-  }
+/* Base Styles */
+body {
+  background-color: var(--color-cream);
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
 }
 
-@layer components {
-  .eyebrow {
-    @apply text-[13px] font-semibold uppercase tracking-[0.25em] text-gold;
-  }
-  .btn-primary {
-    @apply inline-block bg-brand px-8 py-4 font-semibold text-white transition-colors hover:bg-brand-dark;
-  }
-  .btn-light {
-    @apply inline-block bg-cream px-8 py-4 font-semibold text-brand-dark transition-opacity hover:opacity-90;
-  }
-  .btn-outline {
-    @apply inline-block border border-cream px-8 py-4 font-semibold text-cream transition-colors hover:bg-cream hover:text-brand-dark;
-  }
-  .field-label {
-    @apply flex flex-col gap-2 text-[13px] font-semibold tracking-wider text-brand-dark;
-  }
-  .field-input {
-    @apply w-full border border-sand-line bg-white p-3.5 text-[15px] text-ink;
-  }
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+}
+
+/* Custom Components */
+.eyebrow {
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.25em;
+  color: var(--color-gold);
+}
+
+.header-logo {
+  height: 70px;
+  width: auto;
+  display: block;
+}
+
+.booking-btn {
+  display: inline-block;
+  background-color: var(--color-brand);
+  padding: 14px 28px;
+  font-weight: 600;
+  color: #ffffff;
+  transition: background-color 0.2 ease;
+}
+
+.btn-primary {
+  display: inline-block;
+  background-color: var(--color-brand);
+  padding: 1rem 2rem;
+  font-weight: 600;
+  color: #ffffff;
+  transition: background-color 0.2s ease;
+}
+
+.btn-primary:hover {
+  background-color: var(--color-brand-dark);
+}
+
+.btn-light {
+  display: inline-block;
+  background-color: var(--color-cream);
+  padding: 1rem 2rem;
+  font-weight: 600;
+  color: var(--color-brand-dark);
+  transition: opacity 0.2s ease;
+}
+
+.btn-light:hover {
+  opacity: 0.9;
+}
+
+.btn-outline {
+  display: inline-block;
+  border: 1px solid var(--color-cream);
+  padding: 1rem 2rem;
+  font-weight: 600;
+  color: var(--color-cream);
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.btn-outline:hover {
+  background-color: var(--color-cream);
+  color: var(--color-brand-dark);
+}
+
+.field-label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  color: var(--color-brand-dark);
+}
+
+.field-input {
+  width: 100%;
+  border: 1px solid var(--color-sand-line);
+  background-color: #ffffff;
+  padding: 0.875rem;
+  font-size: 15px;
+  color: var(--color-ink);
 }

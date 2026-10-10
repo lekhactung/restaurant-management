@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { Be_Vietnam_Pro, Playfair_Display } from "next/font/google";
 import "./globals.css";
+import Footer from "@/components/layout/Footer";
+import Header from "@/components/layout/Header";
 
 // Bắt buộc có subset "vietnamese" để hiển thị đúng dấu tiếng Việt
 const beVietnam = Be_Vietnam_Pro({
@@ -25,7 +27,10 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="vi" className={`${beVietnam.variable} ${playfair.variable}`}>
-      <body>{children}</body>
+      <body>{children}
+        <Header />
+        <Footer />
+      </body>
     </html>
   );
 }
