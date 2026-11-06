@@ -1,0 +1,15 @@
+export const menuBranch = { id: "binh-tan", name: "Bình Tân", address: "154-165 Trần Văn Giàu, Phường An Lạc, Thành Phố Hồ Chí Minh, Việt Nam",hotline :"0909090909" } as const;
+
+export const branches = [
+  { id: "quan-7", name: "Quận 7", address: "1040 Nguyễn Văn Linh, Phường Tân Hưng, Thành Phố Hồ Chí Minh, Việt Nam", hotline :"0909090909" },
+  menuBranch,
+] as const;
+
+export type Branch = (typeof branches)[number];
+export type BranchId = Branch["id"];
+
+export function getBranch(id: unknown) {
+  return branches.find((branch) => branch.id === id);
+}
+
+export const bookingHours = { opens: 10, closes: 21 };

@@ -1,0 +1,72 @@
+import Image from "next/image";
+import Link from "next/link";
+import { bookingHours, branches } from "@/data/company";
+import { menuImage, menuPages } from "@/data/menu";
+
+const highlights = [4, 7, 12];
+
+export default function Home() {
+  return (
+    <>
+      <section className="home-hero" id="gioi-thieu" aria-labelledby="home-title">
+        <div className="site-wrap hero-grid">
+          <div>
+            <p className="eyebrow">Taiwan Hotpot <span aria-hidden="true">·</span> 六扇門</p>
+            <h1 id="home-title">Lẩu Đài Loan,<br />đậm vị sum vầy</h1>
+            <p className="hero-copy">Từ nước lẩu thanh dịu đến vị cay Tứ Xuyên, chọn nồi lẩu hợp khẩu vị và quây quần cùng những người bạn yêu quý tại Liu Shan Men.</p>
+            <div className="button-row">
+              <Link href="/booking" className="btn-light">Đặt bàn ngay <span aria-hidden="true">↗</span></Link>
+              <Link href="/menu" className="btn-outline">Xem menu</Link>
+            </div>
+          </div>
+          <figure className="hero-image">
+            <Image src="/hotpot.webp" alt="Các nồi lẩu Đài Loan cùng thịt, rau và nấm tại Liu Shan Men"
+              width={1260} height={920} sizes="(max-width: 760px) 92vw, 45vw" preload />
+            <figcaption><span aria-hidden="true">◇</span> Liu Shan Men <span aria-hidden="true">·</span> Taiwan Hotpot</figcaption>
+          </figure>
+        </div>
+      </section>
+
+      <section className="site-wrap visit-section" id="lien-he" aria-labelledby="contact-title">
+        <h2 id="contact-title">Địa chỉ chi nhánh</h2>
+        <div className="visit-grid">
+          {branches.map((branch) => (
+            <div key={branch.id}>
+              <p className="eyebrow">{branch.name}</p>
+              <p>{branch.address}</p>
+              <p className="branch-hotline">
+                Hotline <a href={`tel:${branch.hotline}`}>{branch.hotline}</a>
+              </p>
+            </div>
+          ))}
+          <div>
+            <p className="eyebrow">Đặt bàn · {bookingHours.opens}:00–{bookingHours.closes}:00</p>
+            <Link href="/booking">Gửi yêu cầu trực tuyến <span aria-hidden="true">→</span></Link>
+          </div>
+        </div>
+      </section>
+
+      <section className="site-wrap home-menu" aria-labelledby="menu-title">
+        <div className="section-heading">
+          <div><p className="eyebrow">Chọn vị lẩu của bạn</p><h2 id="menu-title">Menu nổi bật</h2></div>
+          <Link className="text-link" href="/menu">Xem toàn bộ menu <span aria-hidden="true">→</span></Link>
+        </div>
+        <div className="highlight-grid">
+          {highlights.map((page) => (
+            <Link href={`/menu?page=${page}`} key={page} className="highlight-card">
+              <Image src={menuImage(page)} alt="" width={1273} height={1800} sizes="(max-width: 600px) 90vw, 31vw" />
+              <span>{menuPages[page - 1]} <span aria-hidden="true">↗</span></span>
+            </Link>
+          ))}
+        </div>
+      </section>
+
+      <section className="booking-band">
+        <div className="site-wrap booking-band-inner">
+          <div><h2>Giữ bàn cho bữa lẩu của bạn</h2><p>Chọn chi nhánh, ngày, giờ và số khách để gửi yêu cầu đặt bàn.</p></div>
+          <Link href="/booking" className="btn-primary">Đặt bàn ngay <span aria-hidden="true">↗</span></Link>
+        </div>
+      </section>
+    </>
+  );
+}
