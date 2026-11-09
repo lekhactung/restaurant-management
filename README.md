@@ -1,6 +1,4 @@
-# Liu Shan Men · Quận 7 và Bình Tân
 
-Website Next.js giới thiệu nhà hàng, hiển thị thực đơn và nhận yêu cầu đặt bàn.
 
 ## Chạy tại máy
 
