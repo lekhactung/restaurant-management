@@ -10,5 +10,3 @@ services:
     environment:
       SUPABASE_URL: ${SUPABASE_URL:?Set the Supabase project URL}
       SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:?Set the server-only Supabase secret key}
-      ADMIN_QUAN7_PASSWORD: ${ADMIN_QUAN7_PASSWORD:?Set the Quận 7 admin password}
-      ADMIN_BINHTAN_PASSWORD: ${ADMIN_BINHTAN_PASSWORD:?Set the Bình Tân admin password}

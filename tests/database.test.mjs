@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
-import { after, beforeEach, test } from "node:test";
+import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { after, before, beforeEach, test } from "node:test";
 
 // Load the actual server modules with Node's TypeScript support and isolated Next.js APIs.
 registerHooks({
@@ -20,16 +21,20 @@ registerHooks({
 const { databaseRequest, getBookingDashboard } = await import("../lib/db.ts");
 const { submitBooking } = await import("../app/(public)/booking/actions.ts");
 const { reviewBooking } = await import("../app/admin/actions.ts");
-const { getAdminBranch, startAdminSession } = await import("../lib/admin-session.ts");
+const { authenticateAdmin, getAdminBranch, startAdminSession, endAdminSession } = await import("../lib/admin-session.ts");
+const { hashAdminPassword, verifyAdminPassword } = await import("../lib/admin-password.ts");
 const { branches } = await import("../data/company.ts");
-const envNames = ["SUPABASE_URL", "SUPABASE_SECRET_KEY", "ADMIN_QUAN7_PASSWORD", "ADMIN_BINHTAN_PASSWORD"];
+const envNames = ["SUPABASE_URL", "SUPABASE_SECRET_KEY"];
 const savedEnv = Object.fromEntries(envNames.map((name) => [name, process.env[name]]));
+const testPassword = randomBytes(24).toString("base64url");
+const testToken = randomBytes(32).toString("base64url");
+const testAdmin = { id: randomUUID(), username: `test_${randomBytes(8).toString("hex")}`, branch_id: branches[0].id, auth_version: randomUUID(), is_active: true, password_hash: "" };
+const activeSession = () => ({ auth_version: testAdmin.auth_version, admin: { branch_id: testAdmin.branch_id, is_active: true, auth_version: testAdmin.auth_version } });
+before(async () => { testAdmin.password_hash = await hashAdminPassword(testPassword); });
 
 beforeEach(() => {
   process.env.SUPABASE_URL = "https://test-project.supabase.co";
   process.env.SUPABASE_SECRET_KEY = "sb_secret_test_only_not_a_real_key";
-  process.env.ADMIN_QUAN7_PASSWORD = "test-quan7-password-at-least-24-characters";
-  process.env.ADMIN_BINHTAN_PASSWORD = "test-binhtan-password-at-least-24-characters";
   const cookies = new Map();
   globalThis.restaurantTestCookies = { get: (key) => cookies.get(key), set: (key, value, options) => cookies.set(key, { value, options }) };
 });
@@ -127,18 +132,22 @@ test("sessions store only hashed tokens and retain secure cookie flags", async (
     return new Response(null, { status: 204 });
   });
   const before = Date.now();
-  await startAdminSession({ branch: branches[0], password: process.env.ADMIN_QUAN7_PASSWORD });
+  await startAdminSession({ id: testAdmin.id, auth_version: testAdmin.auth_version, branch: branches[0] });
   const cookie = globalThis.restaurantTestCookies.get("lsm_admin");
   assert.match(inserted.token_hash, /^[a-f0-9]{64}$/);
   assert.notEqual(inserted.token_hash, cookie.value);
+  assert.equal(inserted.admin_id, testAdmin.id);
+  assert.equal(inserted.auth_version, testAdmin.auth_version);
+  assert.equal(inserted.token_hash, createHash("sha256").update(cookie.value).digest("hex"));
   assert.ok(inserted.expires_at >= before + 8 * 60 * 60 * 1000);
   assert.equal(cookie.options.httpOnly, true);
   assert.equal(cookie.options.sameSite, "strict");
   assert.equal(cookie.options.path, "/admin");
+  assert.equal(cookie.options.secure, process.env.NODE_ENV === "production");
 });
 
 test("expired sessions cannot authorize an admin branch", async (t) => {
-  globalThis.restaurantTestCookies.set("lsm_admin", "quan-7.test-token");
+  globalThis.restaurantTestCookies.set("lsm_admin", testToken);
   t.mock.method(globalThis, "fetch", async (url) => {
     assert.match(url.searchParams.get("expires_at"), /^gt\.\d+$/);
     assert.match(url.searchParams.get("token_hash"), /^eq\.[a-f0-9]{64}$/);
@@ -148,10 +157,10 @@ test("expired sessions cannot authorize an admin branch", async (t) => {
 });
 
 test("reviewing a booking ignores a forged branch and only updates pending records", async (t) => {
-  globalThis.restaurantTestCookies.set("lsm_admin", "quan-7.test-token");
+  globalThis.restaurantTestCookies.set("lsm_admin", testToken);
   let patched = false;
   t.mock.method(globalThis, "fetch", async (url, options) => {
-    if (url.pathname.endsWith("admin_sessions")) return Response.json([{ token_hash: "active" }]);
+    if (url.pathname.endsWith("admin_sessions")) return Response.json([activeSession()]);
     assert.equal(options.method, "PATCH");
     assert.equal(url.searchParams.get("branch_id"), "eq.quan-7");
     assert.equal(url.searchParams.get("status"), "eq.pending");
@@ -165,4 +174,65 @@ test("reviewing a booking ignores a forged branch and only updates pending recor
   form.set("status", "confirmed");
   await reviewBooking(form);
   assert.equal(patched, true);
+});
+
+test("password hashes use independent salts and reject wrong or malformed credentials", async () => {
+  const another = await hashAdminPassword(testPassword);
+  assert.notEqual(another, testAdmin.password_hash);
+  assert.ok(!another.includes(testPassword));
+  assert.equal(await verifyAdminPassword(testPassword, another), true);
+  assert.equal(await verifyAdminPassword(testPassword + "x", another), false);
+  assert.equal(await verifyAdminPassword(testPassword, "malformed"), false);
+  await assert.rejects(hashAdminPassword("short"), /24/);
+});
+
+test("authentication reads custom account names from the database without returning password hashes", async (t) => {
+  t.mock.method(globalThis, "fetch", async (url) => {
+    assert.equal(url.pathname, "/rest/v1/admins");
+    assert.equal(url.searchParams.get("username"), `eq.${testAdmin.username}`);
+    return Response.json([testAdmin]);
+  });
+  assert.deepEqual(await authenticateAdmin(` ${testAdmin.username.toUpperCase()} `, testPassword), {
+    id: testAdmin.id, auth_version: testAdmin.auth_version, branch: branches[0],
+  });
+  assert.equal(await authenticateAdmin(testAdmin.username, testPassword + "x"), null);
+});
+
+test("unknown and disabled accounts cannot authenticate", async (t) => {
+  const fetch = t.mock.method(globalThis, "fetch", async () => Response.json([]));
+  assert.equal(await authenticateAdmin(testAdmin.username, testPassword), null);
+  fetch.mock.mockImplementation(async () => Response.json([{ ...testAdmin, is_active: false }]));
+  assert.equal(await authenticateAdmin(testAdmin.username, testPassword), null);
+});
+
+test("password, branch or activation changes revoke existing sessions", async (t) => {
+  globalThis.restaurantTestCookies.set("lsm_admin", testToken);
+  const session = activeSession();
+  t.mock.method(globalThis, "fetch", async (url) => {
+    assert.match(url.searchParams.get("select"), /admin:admins!inner/);
+    return Response.json([session]);
+  });
+  assert.equal((await getAdminBranch()).id, branches[0].id);
+  session.admin.auth_version = randomUUID();
+  assert.equal(await getAdminBranch(), null);
+  session.admin.auth_version = session.auth_version;
+  session.admin.is_active = false;
+  assert.equal(await getAdminBranch(), null);
+});
+
+test("old branch-bearing cookies are rejected without database access", async (t) => {
+  globalThis.restaurantTestCookies.set("lsm_admin", `${branches[0].id}.${testToken}`);
+  t.mock.method(globalThis, "fetch", () => assert.fail("Old cookie must not reach the database"));
+  assert.equal(await getAdminBranch(), null);
+});
+
+test("logout deletes the token hash and clears the cookie", async (t) => {
+  globalThis.restaurantTestCookies.set("lsm_admin", testToken);
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(options.method, "DELETE");
+    assert.equal(url.searchParams.get("token_hash"), `eq.${createHash("sha256").update(testToken).digest("hex")}`);
+    return new Response(null, { status: 204 });
+  });
+  await endAdminSession();
+  assert.equal(globalThis.restaurantTestCookies.get("lsm_admin").value, "");
 });

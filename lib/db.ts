@@ -2,7 +2,7 @@ import "server-only";
 import type { Booking, BookingStatus } from "@/lib/booking";
 import type { BranchId } from "@/data/company";
 
-type DatabaseResource = "bookings" | "admin_sessions" | "rpc/booking_dashboard";
+type DatabaseResource = "bookings" | "admins" | "admin_sessions" | "rpc/booking_dashboard";
 
 export async function databaseRequest<T = void>(resource: DatabaseResource, query: Record<string, string> = {}, options: RequestInit = {}): Promise<T> {
   const projectUrl = process.env.SUPABASE_URL?.trim();

@@ -2,9 +2,11 @@ begin;
 
 do $$
 begin
-  assert (select bool_and(relrowsecurity) from pg_class where oid in ('public.bookings'::regclass, 'public.admin_sessions'::regclass)), 'RLS must be enabled';
+  assert (select bool_and(relrowsecurity) from pg_class where oid in ('public.bookings'::regclass, 'public.admin_sessions'::regclass, 'public.admins'::regclass)), 'RLS must be enabled';
   assert not has_table_privilege('anon', 'public.bookings', 'SELECT'), 'Anonymous booking access must be denied';
   assert not has_table_privilege('authenticated', 'public.admin_sessions', 'SELECT'), 'Session access must be server-only';
+  assert not has_table_privilege('anon', 'public.admins', 'SELECT'), 'Admin accounts must be private';
+  assert not has_table_privilege('authenticated', 'public.admins', 'SELECT'), 'Password hashes must be server-only';
   assert not has_function_privilege('anon', 'public.booking_dashboard(text,text)', 'EXECUTE'), 'Dashboard must be server-only';
 end;
 $$;
@@ -42,6 +44,32 @@ begin
     raise exception 'Guest constraint was not enforced';
   exception when check_violation then null;
   end;
+end;
+$$;
+
+do $$
+declare account_id uuid; original_version uuid; changed_version uuid;
+begin
+  insert into public.admins (username, password_hash, branch_id)
+  values (md5(gen_random_uuid()::text), 'scrypt$32768$8$3$' || repeat('0', 32) || '$' || repeat('0', 128), 'quan-7')
+  returning id, auth_version into account_id, original_version;
+  insert into public.admin_sessions (token_hash, admin_id, auth_version, expires_at)
+  values (repeat('a', 64), account_id, original_version, 9999999999999);
+  update public.admins set branch_id = 'binh-tan' where id = account_id;
+  select auth_version into changed_version from public.admins where id = account_id;
+  assert changed_version <> original_version, 'Changing branch must revoke old sessions';
+  assert not exists (
+    select 1 from public.admin_sessions s join public.admins a on a.id = s.admin_id
+    where s.admin_id = account_id and s.auth_version = a.auth_version and a.is_active
+  ), 'Stale session retained access';
+  original_version := changed_version;
+  update public.admins set is_active = false where id = account_id;
+  select auth_version into changed_version from public.admins where id = account_id;
+  assert changed_version <> original_version, 'Disabling an account must revoke sessions';
+  original_version := changed_version;
+  update public.admins set password_hash = 'scrypt$32768$8$3$' || repeat('1', 32) || '$' || repeat('1', 128) where id = account_id;
+  select auth_version into changed_version from public.admins where id = account_id;
+  assert changed_version <> original_version, 'Changing password must revoke sessions';
 end;
 $$;
 

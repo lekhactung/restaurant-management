@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test": "node --test tests/database.test.mjs",
+    "admin:create": "node scripts/create-admin.mjs",
     "test:smoke": "node scripts/smoke.mjs"
   },
   "engines": {

@@ -7,10 +7,9 @@ import { databaseRequest } from "@/lib/db";
 
 export async function signIn(_previous: string, form: FormData) {
   const username = String(form.get("username") ?? "").trim().toLowerCase();
-  const account = authenticateAdmin(username, String(form.get("password") ?? ""));
-  if (!account) return "Tên đăng nhập hoặc mật khẩu không đúng.";
-
   try {
+    const account = await authenticateAdmin(username, String(form.get("password") ?? ""));
+    if (!account) return "Tên đăng nhập hoặc mật khẩu không đúng.";
     await startAdminSession(account);
   } catch (error) {
     console.error("Admin session storage error", error);

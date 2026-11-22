@@ -38,13 +38,11 @@ Smoke test chỉ đọc trang; không tạo yêu cầu đặt bàn hoặc sửa 
 Cần máy chủ Linux có Docker Engine và Compose. Dữ liệu được lưu tại Supabase theo [hướng dẫn cấu hình](supabase.md); container không cần volume database.
 
 1. Đưa `compose.yml` vào thư mục triển khai, ví dụ `/opt/restaurant-management`.
-2. Tạo `.env.production` trong cùng thư mục. Điền URL/key Supabase và hai mật khẩu riêng, mỗi mật khẩu ít nhất 24 ký tự:
+2. Tạo `.env.production` trong cùng thư mục. Điền URL/key Supabase; tài khoản admin được tạo riêng trong DB theo hướng dẫn Supabase:
 
    ```dotenv
    SUPABASE_URL=https://<project-ref>.supabase.co
    SUPABASE_SECRET_KEY=sb_secret_<key-cua-project>
-   ADMIN_QUAN7_PASSWORD=<mat-khau-quan-7>
-   ADMIN_BINHTAN_PASSWORD=<mat-khau-binh-tan>
    APP_IMAGE=ghcr.io/lekhactung/restaurant-management:sha-<commit-sha>
    APP_PORT=3000
    ```
