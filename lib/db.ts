@@ -1,67 +1,40 @@
 import "server-only";
-import { mkdirSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import type { Booking, BookingStatus } from "@/lib/booking";
+import type { BranchId } from "@/data/company";
 
-// The project's Node 20 type definitions predate Node's built-in SQLite module.
-type SqlValue = string | number;
-type Database = {
-  close(): void;
-  exec(sql: string): void;
-  prepare(sql: string): {
-    run(...params: SqlValue[]): { changes: number | bigint };
-    get(...params: SqlValue[]): Record<string, SqlValue> | undefined;
-    all(...params: SqlValue[]): Record<string, SqlValue>[];
-  };
-};
+type DatabaseResource = "bookings" | "admin_sessions" | "rpc/booking_dashboard";
 
-let database: Database | undefined;
-
-export function getDatabase() {
-  if (database) return database;
-
-  const filename = resolve(/*turbopackIgnore: true*/ process.env.BOOKING_DB_PATH || ".restaurant-data/bookings.sqlite");
-  mkdirSync(dirname(filename), { recursive: true, mode: 0o700 });
-  const sqlite = process.getBuiltinModule("node:sqlite") as { DatabaseSync: new (file: string) => Database } | undefined;
-  if (!sqlite) throw new Error("Node.js 24 is required for booking storage.");
-
-  const db = new sqlite.DatabaseSync(filename);
-  // Existing requests came from the Bình Tân-only booking form.
-  const branchColumn = "branch_id TEXT NOT NULL DEFAULT 'binh-tan' CHECK(branch_id IN ('quan-7', 'binh-tan'))";
-
-  try {
-    db.exec(`
-      PRAGMA busy_timeout = 5000;
-      PRAGMA journal_mode = WAL;
-      BEGIN IMMEDIATE;
-      CREATE TABLE IF NOT EXISTS bookings (
-        id TEXT PRIMARY KEY,
-        name TEXT NOT NULL,
-        phone TEXT NOT NULL,
-        date TEXT NOT NULL,
-        time TEXT NOT NULL,
-        guests INTEGER NOT NULL,
-        notes TEXT NOT NULL,
-        status TEXT NOT NULL DEFAULT 'pending' CHECK(status IN ('pending', 'confirmed', 'declined')),
-        created_at INTEGER NOT NULL,
-        ${branchColumn}
-      );
-      CREATE TABLE IF NOT EXISTS admin_sessions (
-        token_hash TEXT PRIMARY KEY,
-        expires_at INTEGER NOT NULL
-      );
-    `);
-    if (!db.prepare("PRAGMA table_info(bookings)").all().some((column) => column.name === "branch_id")) {
-      db.exec(`ALTER TABLE bookings ADD COLUMN ${branchColumn}`);
-    }
-    db.exec(`
-      CREATE INDEX IF NOT EXISTS bookings_by_branch ON bookings (branch_id, status, created_at DESC);
-      COMMIT;
-    `);
-  } catch (error) {
-    db.close();
-    throw error;
+export async function databaseRequest<T = void>(resource: DatabaseResource, query: Record<string, string> = {}, options: RequestInit = {}): Promise<T> {
+  const projectUrl = process.env.SUPABASE_URL?.trim();
+  const secretKey = process.env.SUPABASE_SECRET_KEY?.trim();
+  if (!projectUrl || !secretKey?.startsWith("sb_secret_")) {
+    throw new Error("Configure SUPABASE_URL and SUPABASE_SECRET_KEY on the server before using the database.");
   }
+  const url = new URL(`/rest/v1/${resource}`, projectUrl);
+  if (url.protocol !== "https:") throw new Error("SUPABASE_URL must use HTTPS.");
+  url.search = new URLSearchParams(query).toString();
+  const headers = new Headers(options.headers);
+  headers.set("apikey", secretKey);
+  headers.set("Content-Type", "application/json");
 
-  database = db;
-  return db;
+  const response = await fetch(url, {
+    ...options,
+    headers,
+    cache: "no-store",
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!response.ok) {
+    await response.body?.cancel();
+    // Keep database responses, customer data and credentials out of error messages.
+    throw new Error(`Supabase ${resource} request failed (HTTP ${response.status}).`);
+  }
+  const body = await response.text();
+  return body ? JSON.parse(body) as T : undefined as T;
+}
+
+export function getBookingDashboard(branchId: BranchId, status: BookingStatus | "") {
+  return databaseRequest<{ counts: Record<BookingStatus, number>; bookings: Booking[] }>("rpc/booking_dashboard", {}, {
+    method: "POST",
+    body: JSON.stringify({ p_branch_id: branchId, p_status: status || null }),
+  });
 }

@@ -2,7 +2,7 @@ import "server-only";
 import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { cookies } from "next/headers";
 import { branches, getBranch, type Branch, type BranchId } from "@/data/company";
-import { getDatabase } from "@/lib/db";
+import { databaseRequest } from "@/lib/db";
 
 const cookieName = "lsm_admin";
 const sessionSeconds = 60 * 60 * 8;
@@ -13,7 +13,8 @@ const accounts = {
 
 function adminPassword(branchId: BranchId) {
   const password = process.env[accounts[branchId].passwordKey];
-  return password && password.length >= 24 ? password : null;
+  const minimumLength = process.env.NODE_ENV === "development" ? 6 : 24;
+  return password && password.length >= minimumLength ? password : null;
 }
 
 export function authenticateAdmin(username: string, candidate: string) {
@@ -40,18 +41,19 @@ function readSession(token: string | undefined) {
 export async function getAdminBranch() {
   const session = readSession((await cookies()).get(cookieName)?.value);
   if (!session) return null;
-  const active = getDatabase().prepare(
-    "SELECT 1 FROM admin_sessions WHERE token_hash = ? AND expires_at > ?",
-  ).get(session.hash, Date.now());
-  return active ? session.branch : null;
+  const active = await databaseRequest<{ token_hash: string }[]>("admin_sessions", {
+    token_hash: `eq.${session.hash}`, expires_at: `gt.${Date.now()}`, select: "token_hash", limit: "1",
+  });
+  return active.length ? session.branch : null;
 }
 
 export async function startAdminSession({ branch, password }: { branch: Branch; password: string }) {
   const token = `${branch.id}.${randomBytes(32).toString("base64url")}`;
-  const db = getDatabase();
-  db.prepare("DELETE FROM admin_sessions WHERE expires_at <= ?").run(Date.now());
-  db.prepare("INSERT INTO admin_sessions (token_hash, expires_at) VALUES (?, ?)")
-    .run(sessionHash(token, password), Date.now() + sessionSeconds * 1000);
+  await databaseRequest("admin_sessions", { expires_at: `lte.${Date.now()}` }, { method: "DELETE" });
+  await databaseRequest("admin_sessions", {}, {
+    method: "POST",
+    body: JSON.stringify({ token_hash: sessionHash(token, password), expires_at: Date.now() + sessionSeconds * 1000 }),
+  });
 
   (await cookies()).set(cookieName, token, {
     httpOnly: true,
@@ -66,7 +68,7 @@ export async function endAdminSession() {
   const jar = await cookies();
   const session = readSession(jar.get(cookieName)?.value);
   if (session) {
-    getDatabase().prepare("DELETE FROM admin_sessions WHERE token_hash = ?").run(session.hash);
+    await databaseRequest("admin_sessions", { token_hash: `eq.${session.hash}` }, { method: "DELETE" });
   }
   jar.set(cookieName, "", { maxAge: 0, path: "/admin" });
 }

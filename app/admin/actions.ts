@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { authenticateAdmin, endAdminSession, getAdminBranch, startAdminSession } from "@/lib/admin-session";
-import { getDatabase } from "@/lib/db";
+import { databaseRequest } from "@/lib/db";
 
 export async function signIn(_previous: string, form: FormData) {
   const username = String(form.get("username") ?? "").trim().toLowerCase();
@@ -28,10 +28,12 @@ export async function reviewBooking(form: FormData) {
   const branch = await getAdminBranch();
   if (!branch) redirect("/admin");
   const id = String(form.get("id") ?? "");
+  if (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id)) return;
   const status = form.get("status");
   if (status !== "confirmed" && status !== "declined") return;
 
-  getDatabase().prepare("UPDATE bookings SET status = ? WHERE id = ? AND branch_id = ? AND status = 'pending'")
-    .run(status, id, branch.id);
+  await databaseRequest("bookings", { id: `eq.${id}`, branch_id: `eq.${branch.id}`, status: "eq.pending" }, {
+    method: "PATCH", body: JSON.stringify({ status }),
+  });
   revalidatePath("/admin");
 }

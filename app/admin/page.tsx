@@ -6,7 +6,7 @@ import PageBanner from "@/components/layout/PageBanner";
 import AdminLogin from "@/components/booking/AdminLogin";
 import { getAdminBranch } from "@/lib/admin-session";
 import { bookingStatuses, displayDate, type Booking, type BookingStatus } from "@/lib/booking";
-import { getDatabase } from "@/lib/db";
+import { getBookingDashboard } from "@/lib/db";
 import { reviewBooking, signOut } from "./actions";
 
 export const metadata: Metadata = {
@@ -30,15 +30,8 @@ async function AdminContent({ searchParams }: AdminProps) {
 
   const { status } = await searchParams;
   const active = filters.find((filter) => filter.value === status)?.value ?? "";
-  const db = getDatabase();
-  const counts = db.prepare("SELECT status, COUNT(*) AS count FROM bookings WHERE branch_id = ? GROUP BY status").all(branch.id);
-  const total = counts.reduce((sum, row) => sum + Number(row.count), 0);
-  const bookings = db.prepare(`
-    SELECT id, name, phone, date, time, guests, notes, status
-    FROM bookings
-    WHERE branch_id = ? ${active ? "AND status = ?" : ""}
-    ORDER BY (status = 'pending') DESC, created_at DESC
-  `).all(branch.id, ...(active ? [active] : [])) as Booking[];
+  const { counts, bookings } = await getBookingDashboard(branch.id, active as BookingStatus | "");
+  const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
 
   return (
     <>
@@ -48,7 +41,7 @@ async function AdminContent({ searchParams }: AdminProps) {
           {filters.map(({ label, value }) => (
             <Link key={value} href={value ? `/admin?status=${value}` : "/admin"} prefetch={false}
               className="filter-button" aria-current={active === value ? "page" : undefined}>
-              {label} <span>{value ? counts.find((row) => row.status === value)?.count ?? 0 : total}</span>
+              {label} <span>{value ? counts[value as BookingStatus] ?? 0 : total}</span>
             </Link>
           ))}
         </nav>

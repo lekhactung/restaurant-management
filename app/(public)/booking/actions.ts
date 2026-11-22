@@ -2,7 +2,7 @@
 
 import { getBranch } from "@/data/company";
 import { maxGuests, restaurantClock, timeSlots, type BookingResult } from "@/lib/booking";
-import { getDatabase } from "@/lib/db";
+import { databaseRequest } from "@/lib/db";
 
 export async function submitBooking(_previous: BookingResult, form: FormData): Promise<BookingResult> {
   const id = String(form.get("requestId") ?? "");
@@ -31,19 +31,22 @@ export async function submitBooking(_previous: BookingResult, form: FormData): P
   }
 
   try {
-    const db = getDatabase();
-    const findBooking = db.prepare("SELECT branch_id FROM bookings WHERE id = ?");
-    const existingBranch = getBranch(findBooking.get(id)?.branch_id);
+    const findBranch = async () => {
+      const rows = await databaseRequest<{ branch_id: string }[]>("bookings", { id: `eq.${id}`, select: "branch_id", limit: "1" });
+      return getBranch(rows[0]?.branch_id);
+    };
+    const existingBranch = await findBranch();
     if (existingBranch) return { confirmation: { reference: id, branch: existingBranch } };
     if (date < now.date || !timeSlots.includes(time) || (date === now.date && time <= now.time)) {
       return { error: "Vui lòng chọn ngày và khung giờ đặt bàn còn ở tương lai." };
     }
 
-    const { changes } = db.prepare(`
-      INSERT INTO bookings (id, branch_id, name, phone, date, time, guests, notes, created_at)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO NOTHING
-    `).run(id, branch.id, name, phone, date, time, guests, notes, Date.now());
-    const savedBranch = changes ? branch : getBranch(findBooking.get(id)?.branch_id);
+    await databaseRequest("bookings", { on_conflict: "id" }, {
+      method: "POST",
+      headers: { Prefer: "resolution=ignore-duplicates,return=minimal" },
+      body: JSON.stringify({ id, branch_id: branch.id, name, phone, date, time, guests, notes, created_at: Date.now() }),
+    });
+    const savedBranch = await findBranch();
     if (!savedBranch) throw new Error("Booking branch could not be read after submission.");
     return { confirmation: { reference: id, branch: savedBranch } };
   } catch (error) {

@@ -1,0 +1,27 @@
+*
+!package.json
+!package-lock.json
+!next.config.ts
+!tsconfig.json
+!app/
+!app/**
+!components/
+!components/**
+!data/
+!data/*.ts
+!lib/
+!lib/*.ts
+!public/
+!public/*.svg
+!public/*.jpg
+!public/*.webp
+!public/menu/
+!public/menu/*.webp
+
+# Exclude private source documents even inside an included asset directory.
+**/*.pdf
+**/.env*
+**/rag/**
+**/.rag/**
+**/tmp/**
+**/outputs/**
