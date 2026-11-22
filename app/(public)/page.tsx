@@ -61,6 +61,42 @@ export default function Home() {
         </div>
       </section>
 
+      <section className="map-section" id="ban-do" aria-labelledby="map-title">
+        <div className="site-wrap">
+          <div className="section-heading">
+            <div><p className="eyebrow">Hẹn gặp bạn tại nhà hàng</p><h2 id="map-title">Tìm đường đến Liu Shan Men</h2></div>
+          </div>
+          <div className="map-grid">
+            {branches.map((branch) => (
+              <article key={branch.id} className="map-card" aria-labelledby={`map-${branch.id}`}>
+                <div className="map-card-info">
+                  <h3 id={`map-${branch.id}`}>Chi nhánh {branch.name}</h3>
+                  <p>{branch.address}</p>
+                  <a
+                    className="btn-border"
+                    href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(branch.address)}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label={`Chỉ đường đến chi nhánh ${branch.name} trên Google Maps (mở trong tab mới)`}
+                  >
+                    Chỉ đường trên Google Maps
+                  </a>
+                </div>
+                <iframe
+                  title={`Bản đồ nhà hàng Liu Shan Men chi nhánh ${branch.name}`}
+                  src={`https://www.google.com/maps?q=${encodeURIComponent(branch.address)}&z=16&hl=vi&output=embed`}
+                  width="600"
+                  height="320"
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  allowFullScreen
+                />
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
       <section className="booking-band">
         <div className="site-wrap booking-band-inner">
           <div><h2>Giữ bàn cho bữa lẩu của bạn</h2><p>Chọn chi nhánh, ngày, giờ và số khách để gửi yêu cầu đặt bàn.</p></div>

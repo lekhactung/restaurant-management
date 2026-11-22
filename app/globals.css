@@ -37,7 +37,7 @@ a, button, input, select, textarea { outline-offset: 4px; }
 :focus-visible { outline: 2px solid #986016; }
 button { cursor: pointer; }
 button:disabled { cursor: default; opacity: .55; }
-#gioi-thieu, #lien-he, #noi-dung { scroll-margin-top: 96px; }
+#gioi-thieu, #lien-he, #ban-do, #noi-dung { scroll-margin-top: 96px; }
 
 .site-wrap { width: min(100% - 80px, 1224px); margin-inline: auto; }
 .eyebrow { font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .22em; color: var(--color-brand); }
@@ -107,6 +107,15 @@ button:disabled { cursor: default; opacity: .55; }
 .highlight-card:hover { border-color: var(--color-brand); }
 .highlight-card img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; object-position: center 45%; }
 .highlight-card > span, .menu-sheet > span { display: flex; justify-content: space-between; gap: 8px; padding: 14px 16px; font-size: .86rem; font-weight: 600; color: var(--color-brand-dark); }
+
+.map-section { padding-block: clamp(36px, 5vw, 60px); background: var(--color-sand); border-top: 1px solid var(--color-sand-line); }
+.map-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.map-card { display: flex; flex-direction: column; min-width: 0; background: var(--color-cream); border: 1px solid var(--color-sand-line); }
+.map-card-info { display: flex; flex-direction: column; align-items: flex-start; flex: 1; padding: 24px; }
+.map-card h3 { font-size: 1.5rem; }
+.map-card p { margin-block: 12px 20px; color: var(--color-muted); }
+.map-card .btn-border { margin-top: auto; }
+.map-card iframe { display: block; width: 100%; height: 320px; border: 0; border-top: 1px solid var(--color-sand-line); }
 
 .booking-band { background: var(--color-ink); color: var(--color-cream); }
 .booking-band-inner { display: flex; align-items: center; justify-content: space-between; gap: 24px; padding-block: 46px; }
@@ -205,7 +214,7 @@ textarea.field-input { resize: vertical; }
   .site-nav { display: none; position: absolute; z-index: 1; inset: 100% -18px auto; border-block: 1px solid var(--color-sand-line); background: var(--color-cream); padding: 10px 18px; }
   .site-nav.is-open { display: grid; gap: 2px; }
   .site-nav a { display: block; padding: 11px 8px; }
-  .hero-grid, .booking-grid { grid-template-columns: 1fr; }
+  .hero-grid, .booking-grid, .map-grid { grid-template-columns: 1fr; }
   .hero-grid { gap: 26px; }
   .hero-image img { aspect-ratio: 4 / 3; }
   .visit-section { margin-top: 26px; }
