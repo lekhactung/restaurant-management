@@ -28,16 +28,18 @@ export default function Header() {
           {t("Menu")}
         </button>
         <nav id="site-nav" className={open ? "site-nav is-open" : "site-nav"} aria-label={t("Điều hướng chính")}>
-          {navLinks.map(({ label, href }) => (
-            <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined} onClick={() => setOpen(false)}>
-              {t(label)}
-            </Link>
-          ))}
+          <div className="site-nav-links">
+            {navLinks.map(({ label, href }) => (
+              <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined} onClick={() => setOpen(false)}>
+                {t(label)}
+              </Link>
+            ))}
+          </div>
+          <div className="header-actions">
+            <LanguageSwitcher />
+            <Link href="/booking" className="btn-primary header-booking" onClick={() => setOpen(false)}>{t("Đặt bàn")}</Link>
+          </div>
         </nav>
-        <div className="header-actions">
-          <LanguageSwitcher />
-          <Link href="/booking" className="btn-primary header-booking" onClick={() => setOpen(false)}>{t("Đặt bàn")}</Link>
-        </div>
       </div>
     </header>
   );
