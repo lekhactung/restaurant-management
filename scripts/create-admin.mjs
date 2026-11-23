@@ -5,7 +5,7 @@ import { branches } from "../data/company.ts";
 import { hashAdminPassword } from "../lib/admin-password.ts";
 
 if (process.argv.includes("--help")) {
-  console.log("npm run admin:create — nhập username, chi nhánh và mật khẩu ẩn để tạo tài khoản trong Supabase.");
+  console.log("npm run admin:create — tạo admin chi nhánh; npm run admin:create-master — tạo master admin đọc/ghi cả hai chi nhánh. Mật khẩu được nhập ẩn.");
   process.exit(0);
 }
 if (!process.stdin.isTTY || !process.stdout.isTTY) {
@@ -34,11 +34,15 @@ async function secretPrompt(prompt) {
 }
 
 try {
+  const isMaster = process.argv.includes("--master");
   const username = (await terminal.question("Tên đăng nhập mới: ")).trim().toLowerCase();
-  if (!/^[a-z0-9][a-z0-9._@-]{2,63}$/.test(username)) throw new Error("Username cần 3–64 ký tự: chữ thường, số, dấu chấm, _, @ hoặc -.");
-  branches.forEach((branch, index) => console.log(`${index + 1}. ${branch.name}`));
-  const choice = Number(await terminal.question("Chọn chi nhánh: "));
-  const branch = Number.isInteger(choice) ? branches[choice - 1] : null;
+  if (!/^[a-z0-9][a-z0-9._@-]{1,63}$/.test(username)) throw new Error("Username cần 2–64 ký tự: chữ thường, số, dấu chấm, _, @ hoặc -.");
+  let branch = branches[0];
+  if (!isMaster) {
+    branches.forEach((branch, index) => console.log(`${index + 1}. ${branch.name}`));
+    const choice = Number(await terminal.question("Chọn chi nhánh: "));
+    branch = Number.isInteger(choice) ? branches[choice - 1] : null;
+  }
   if (!branch) throw new Error("Chi nhánh không hợp lệ.");
   const password = await secretPrompt("Mật khẩu mới (24–128 ký tự, không hiển thị): ");
   const confirmation = await secretPrompt("Nhập lại mật khẩu: ");
@@ -47,13 +51,13 @@ try {
   const response = await fetch(url, {
     method: "POST",
     headers: { apikey: secretKey, "Content-Type": "application/json", Prefer: "return=minimal" },
-    body: JSON.stringify({ username, password_hash, branch_id: branch.id }),
+    body: JSON.stringify({ username, password_hash, branch_id: branch.id, is_master: isMaster }),
     signal: AbortSignal.timeout(15_000),
   });
   await response.body?.cancel();
   if (response.status === 409) throw new Error("Username đã tồn tại; không ghi đè tài khoản cũ.");
   if (!response.ok) throw new Error(`Không tạo được tài khoản (HTTP ${response.status}). Kiểm tra migration và key Supabase.`);
-  console.log(`Đã tạo tài khoản cho chi nhánh ${branch.name}. Mật khẩu chỉ được lưu dưới dạng hash trong DB.`);
+  console.log(`Đã tạo ${isMaster ? "master admin đọc/ghi cả hai chi nhánh" : `tài khoản cho chi nhánh ${branch.name}`}. Mật khẩu chỉ được lưu dưới dạng hash trong DB.`);
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;
