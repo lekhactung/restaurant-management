@@ -8,14 +8,16 @@
 | Đường dẫn  | Chức năng                                                      |
 | ---------- | -------------------------------------------------------------- |
 | `/`        | Giới thiệu nhà hàng và menu nổi bật                            |
-| `/menu`    | Xem, lọc và phóng to 17 trang thực đơn Bình Tân                |
+| `/menu`    | Chọn menu theo chi nhánh; menu Tân Bình có món và giá riêng    |
 | `/booking` | Chọn chi nhánh và gửi yêu cầu đặt bàn                          |
 | `/admin`   | Truy cập trực tiếp để đăng nhập và xử lý yêu cầu của chi nhánh |
 | `/admin/settings` | Chỉnh giờ nhận đặt bàn cuối cùng theo từng ngày của chi nhánh |
 
+Bộ chọn **Tiếng Việt / English / 繁體中文** trên header trang khách và admin đổi ngôn ngữ hiển thị, mặc định tiếng Việt. Lựa chọn lưu trong cookie `lsm-language` trong một năm, dùng chung giữa các trang; chuyển ngôn ngữ giữ dữ liệu biểu mẫu đang nhập. Bản dịch giao diện, thông báo và menu Tân Bình nằm trong `lib/i18n.ts`; ngày và giá tiền định dạng theo ngôn ngữ, đơn vị tiền vẫn là VND. Tên chi nhánh, địa chỉ, dữ liệu khách nhập và email vận hành giữ nguyên. Menu dạng ảnh giữ chữ trong ảnh gốc; phần điều hướng và tên trang menu được dịch.
+
 Nút **Hỏi đáp** ở góc dưới các trang khách mở khung hỗ trợ với lối tắt đến menu, đặt bàn và chi nhánh. Giao diện nằm trong `components/chat/CustomerChat.tsx`, dùng chung qua `app/(public)/layout.tsx`. Ô nhập và nút gửi tạm khóa, hiển thị thông báo chat sắp ra mắt; chưa gửi hoặc lưu câu hỏi. Khi triển khai chatbot RAG, kết nối API phía server tại component này rồi bật luồng gửi và nhận câu trả lời.
 
-Admin chi nhánh chỉ đọc/ghi đặt bàn của chi nhánh được gán trong database. Master admin đọc/ghi đặt bàn của cả hai chi nhánh, xem chung hoặc lọc từng chi nhánh, tạo yêu cầu và cập nhật trạng thái. Chạy `npm run admin:create-master` để tạo tài khoản master với username riêng và mật khẩu nhập ẩn. Ứng dụng không đọc username hoặc mật khẩu admin từ source code hay env.
+Admin chi nhánh chỉ đọc/ghi đặt bàn của chi nhánh được gán trong database. Master admin đọc/ghi đặt bàn của tất cả chi nhánh, xem chung hoặc lọc từng chi nhánh, tạo yêu cầu và cập nhật trạng thái. Chạy `npm run admin:create-master` để tạo tài khoản master với username riêng và mật khẩu nhập ẩn. Ứng dụng không đọc username hoặc mật khẩu admin từ source code hay env.
 
 Yêu cầu mới có trạng thái **Chờ xác nhận**. Quản trị viên liên hệ khách theo số điện thoại trong yêu cầu và cập nhật trạng thái sau khi xử lý.
 
@@ -26,6 +28,10 @@ Trang `/admin` mặc định hiển thị đặt bàn hôm nay theo giờ Việt
 Trong `/admin`, mở **Tạo đặt bàn từ nguồn khác** để nhập yêu cầu từ Facebook, Zalo, điện thoại hoặc nguồn khác. Admin chi nhánh tạo cho chi nhánh được gán; master admin chọn chi nhánh cần tạo. Nguồn được hiển thị trong danh sách và email thông báo.
 
 Mỗi yêu cầu mới từ website hoặc admin đều gửi email đến đúng chi nhánh qua Resend. Chạy migration mới và cấu hình email theo [hướng dẫn thông báo đặt bàn](docs/booking-email.md). Nếu gửi lỗi, yêu cầu vẫn được lưu; admin thấy trạng thái email và có thể **Thử gửi email**.
+
+Chi nhánh **Tân Bình** sử dụng thông tin liên hệ mẫu trong `data/company.ts` và menu giá thấp hơn, riêng biệt trong `tanBinhMenu` của `data/menu.ts`. Sửa hai tệp này khi có thông tin chính thức và đổi `isPlaceholder` thành `false`. Xem tại `/menu?branch=tan-binh`; nút đặt bàn chọn sẵn Tân Bình. Menu ảnh 17 trang tiếp tục dùng cho Quận 7 và Bình Tân.
+
+Chạy [migration thêm Tân Bình](supabase/migrations/20261123052544_add_tan_binh_branch.sql) để cho phép lưu đặt bàn, tài khoản admin và bảy ngày nhận bàn của chi nhánh mới. Master admin hiện có tự quản lý được cả ba chi nhánh. Có thể tạo admin riêng bằng `npm run admin:create`, chọn Tân Bình. Email nhận được cấu hình riêng qua `BOOKING_EMAIL_TAN_BINH`; khi test không có domain, dùng cùng email đăng ký Resend như các chi nhánh còn lại.
 
 ## Lưu trữ
 

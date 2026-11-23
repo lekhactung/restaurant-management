@@ -20,10 +20,10 @@ while (Date.now() < deadline) {
 }
 assert.ok(ready, `Production server did not become ready at ${baseUrl.origin}`);
 
-for (const path of ["/", "/menu", "/booking", "/admin", "/admin/settings", "/logo.svg", "/menu/01.webp", "/_next/image?url=%2Fhotpot.webp&w=640&q=75"]) {
+for (const path of ["/", "/menu", "/menu?branch=tan-binh", "/booking", "/booking?branch=tan-binh", "/admin", "/admin/settings", "/logo.svg", "/menu/01.webp", "/_next/image?url=%2Fhotpot.webp&w=640&q=75"]) {
   const response = await fetch(new URL(path, baseUrl), { signal: AbortSignal.timeout(30_000) });
   assert.equal(response.status, 200, `${path} must return HTTP 200`);
-  if (["/", "/menu", "/booking", "/admin", "/admin/settings"].includes(path)) {
+  if (["/", "/menu", "/booking", "/admin", "/admin/settings"].includes(new URL(path, baseUrl).pathname)) {
     const html = await response.text();
     if (path.startsWith("/admin")) {
       assert.doesNotMatch(html, /id="customer-chat"/, "The customer chat must not appear in admin");
@@ -34,11 +34,37 @@ for (const path of ["/", "/menu", "/booking", "/admin", "/admin/settings", "/log
     }
     if (path === "/") {
       assert.match(html, /id="ban-do"/, "The homepage must include the map section");
-      assert.equal((html.match(/<iframe\b/g) || []).length, 2, "Both branch maps must render");
+      assert.equal((html.match(/<iframe\b/g) || []).length, 3, "All three branch maps must render");
+      assert.match(html, /Tân Bình/, "The new branch must appear on the homepage");
     }
+    if (path === "/menu?branch=tan-binh") {
+      assert.match(html.replace(/<!--[\s\S]*?-->/g, ""), /Thực đơn Tân Bình/, "The branch-specific menu must render");
+      assert.match(html, /279\.000/, "The Tân Bình combo price must render");
+      assert.doesNotMatch(html, /Phóng to trang/, "The sample Tân Bình menu must use its own content");
+    }
+    if (path === "/booking?branch=tan-binh") assert.match(html, /value="tan-binh" selected=""/, "The menu booking link must preselect Tân Bình");
   } else {
     const body = await response.arrayBuffer();
     assert.ok(body.byteLength > 0, `${path} must return a nonempty response`);
   }
   console.log(`OK ${path}`);
+}
+
+// Exercise request-time localization, including reused URLs and invalid-cookie fallback.
+for (const [language, expected] of [
+  ["en", { home: "Taiwanese hotpot,", booking: "Request a table online", menu: "Tân Bình set · for 2", admin: "Admin sign in", settings: "Booking hours" }],
+  ["zh-TW", { home: "台灣火鍋，", booking: "線上訂位", menu: "Tân Bình 雙人套餐", admin: "管理員登入", settings: "訂位時間設定" }],
+  ["invalid", { home: "Lẩu Đài Loan,", booking: "Giữ bàn trực tuyến", menu: "Combo Tân Bình · 2 người", admin: "Đăng nhập quản trị", settings: "Giờ nhận đặt bàn" }],
+]) {
+  for (const [path, key] of [["/", "home"], ["/booking?branch=tan-binh", "booking"], ["/menu?branch=tan-binh", "menu"], ["/admin", "admin"], ["/admin/settings", "settings"]]) {
+    const response = await fetch(new URL(path, baseUrl), { headers: { Cookie: `lsm-language=${language}` }, signal: AbortSignal.timeout(30_000) });
+    assert.equal(response.status, 200);
+    const html = (await response.text()).replace(/<!--[\s\S]*?-->/g, "");
+    assert.ok(html.includes(expected[key]), `${language} ${path} must render translated content`);
+    assert.match(html, /<select[^>]*name="language"/, "Every header must include the language picker");
+    const selected = language === "invalid" ? "vi" : language;
+    assert.ok(new RegExp(`value="${selected}"[^>]*selected=""`).test(html), "The picker must reflect the saved language");
+    if (key === "booking") assert.match(html, /value="tan-binh" selected=""/, "Localization must retain the selected branch");
+    console.log(`OK ${language} ${path}`);
+  }
 }

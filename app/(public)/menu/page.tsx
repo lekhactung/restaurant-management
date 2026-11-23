@@ -1,19 +1,35 @@
+import { getI18n } from "@/lib/locale";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import PageBanner from "@/components/layout/PageBanner";
 import MenuViewer from "@/components/menu/MenuViewer";
-import { menuBranch } from "@/data/company";
+import { getBranch, menuBranch } from "@/data/company";
+import { menuPages } from "@/data/menu";
 
-export const metadata: Metadata = { title: "Menu Bình Tân" };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("Menu theo chi nhánh") };
+}
 
-export default function MenuPage() {
+type MenuPageProps = { searchParams: Promise<{ branch?: string | string[]; page?: string | string[] }> };
+
+async function BranchMenu({ searchParams }: MenuPageProps) {
+  const params = await searchParams;
+  const branch = getBranch(params.branch) ?? menuBranch;
+  const page = Number(params.page);
+  const initialPage = Number.isInteger(page) && page >= 1 && page <= menuPages.length ? page : 1;
+  return <MenuViewer key={`${branch.id}-${initialPage}`} branch={branch} initialPage={initialPage} />;
+}
+
+export default async function MenuPage({ searchParams }: MenuPageProps) {
+  const { t } = await getI18n();
   return (
     <>
-      <PageBanner eyebrow={`Thực đơn · ${menuBranch.name}`} title="Menu Liu Shan Men">
-        <p>Khám phá các vị lẩu Đài Loan, combo và món gọi thêm.</p>
+      <PageBanner eyebrow={t("Thực đơn theo chi nhánh")} title={t("Menu Liu Shan Men")}>
+        <p>{t("Khám phá các vị lẩu Đài Loan, combo và món gọi thêm.")}</p>
       </PageBanner>
-      <Suspense fallback={<p className="site-wrap loading-text">Đang tải thực đơn…</p>}>
-        <MenuViewer />
+      <Suspense fallback={<p className="site-wrap loading-text">{t("Đang tải thực đơn…")}</p>}>
+        <BranchMenu searchParams={searchParams} />
       </Suspense>
     </>
   );
