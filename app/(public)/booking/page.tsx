@@ -5,12 +5,14 @@ import { Suspense } from "react";
 import PageBanner from "@/components/layout/PageBanner";
 import BookingForm from "@/components/booking/BookingForm";
 import { restaurantClock } from "@/lib/booking";
+import { getBookingHours } from "@/lib/db";
 
 export const metadata: Metadata = { title: "Đặt bàn" };
 
 async function BookingRequest() {
   await connection();
-  return <BookingForm clock={restaurantClock()} requestId={randomUUID()} />;
+  const hours = await getBookingHours();
+  return <BookingForm clock={restaurantClock()} requestId={randomUUID()} hours={hours} />;
 }
 
 export default function BookingPage() {
