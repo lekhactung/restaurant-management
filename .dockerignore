@@ -17,6 +17,8 @@
 !public/*.webp
 !public/menu/
 !public/menu/*.webp
+!public/menu/tan-binh/
+!public/menu/tan-binh/*.webp
 
 # Exclude private source documents even inside an included asset directory.
 **/*.pdf
