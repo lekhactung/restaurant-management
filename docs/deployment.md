@@ -43,6 +43,10 @@ Cần máy chủ Linux có Docker Engine và Compose. Dữ liệu được lưu 
    ```dotenv
    SUPABASE_URL=https://<project-ref>.supabase.co
    SUPABASE_SECRET_KEY=sb_secret_<key-cua-project>
+   RESEND_API_KEY=<api-key-resend>
+   BOOKING_EMAIL_FROM=<dia-chi-gui-tren-domain-da-xac-minh>
+   BOOKING_EMAIL_QUAN_7=<email-nhan-cua-quan-7>
+   BOOKING_EMAIL_BINH_TAN=<email-nhan-cua-binh-tan>
    APP_IMAGE=ghcr.io/lekhactung/restaurant-management:sha-<commit-sha>
    APP_PORT=3000
    ```
@@ -58,6 +62,8 @@ Cần máy chủ Linux có Docker Engine và Compose. Dữ liệu được lưu 
    ```
 
 Ứng dụng chỉ lắng nghe trên `127.0.0.1:3000` của máy chủ. Đặt reverse proxy có HTTPS phía trước và chuyển tiếp `Host`, `X-Forwarded-Host`, `X-Forwarded-Proto`. HTTPS cần thiết cho cookie đăng nhập admin trong production.
+
+Chạy các migration mới theo thứ tự, bao gồm [migration giờ nhận đặt bàn](../supabase/migrations/20261123040000_branch_booking_hours.sql), trước khi dùng image mới. Xem [cấu hình và kiểm tra gửi email](booking-email.md); các biến email chỉ được đọc ở runtime, không truyền vào Docker build.
 
 ## Dữ liệu và cập nhật
 
