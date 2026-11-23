@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { after, before, beforeEach, test } from "node:test";
@@ -25,11 +26,12 @@ const { authenticateAdmin, getAdminAccess, getAdminBranch, startAdminSession, en
 const { hashAdminPassword, verifyAdminPassword } = await import("../lib/admin-password.ts");
 const { branches } = await import("../data/company.ts");
 const { bookingCalendarWeek, isBookingDate, lastBookingTime, maxGuests } = await import("../lib/booking.ts");
-const { menuPages } = await import("../data/menu.ts");
+const { tanBinhMenuPages, menuPages, menuImage } = await import("../data/menu.ts");
 const { changeLanguage } = await import("../app/language.ts");
 const { getI18n } = await import("../lib/locale.ts");
 const { createTranslator, formatDate, localeCookie, locales, messages, parseLocale } = await import("../lib/i18n.ts");
-const envNames = ["SUPABASE_URL", "SUPABASE_SECRET_KEY", "RESEND_API_KEY", "BOOKING_EMAIL_FROM", "BOOKING_EMAIL_QUAN_7", "BOOKING_EMAIL_BINH_TAN"];
+const branchRecipients = { "quan-7": "quan7@example.com", "binh-tan": "binhtan@example.com", "tan-binh": "tanbinh@example.com" };
+const envNames = ["SUPABASE_URL", "SUPABASE_SECRET_KEY", "RESEND_API_KEY", "BOOKING_EMAIL_FROM", "BOOKING_EMAIL_QUAN_7", "BOOKING_EMAIL_BINH_TAN", "BOOKING_EMAIL_TAN_BINH"];
 const savedEnv = Object.fromEntries(envNames.map((name) => [name, process.env[name]]));
 const testPassword = randomBytes(24).toString("base64url");
 const testToken = randomBytes(32).toString("base64url");
@@ -45,6 +47,7 @@ beforeEach(() => {
   process.env.BOOKING_EMAIL_FROM = "Restaurant <booking@example.com>";
   process.env.BOOKING_EMAIL_QUAN_7 = "quan7@example.com";
   process.env.BOOKING_EMAIL_BINH_TAN = "binhtan@example.com";
+  process.env.BOOKING_EMAIL_TAN_BINH = "tanbinh@example.com";
   const cookies = new Map();
   globalThis.restaurantTestCookies = { get: (key) => cookies.get(key), set: (key, value, options) => cookies.set(key, { value, options }) };
 });
@@ -83,8 +86,8 @@ test("language preferences persist across routes and reject unsupported values",
   assert.equal(parseLocale(["en"]), "vi");
 });
 
-test("English and Traditional Chinese cover menu text and preserve all interpolation values", () => {
-  for (const text of menuPages) {
+test("English and Traditional Chinese cover menu page labels and preserve all interpolation values", () => {
+  for (const text of [...menuPages, ...tanBinhMenuPages]) {
     assert.ok(messages[text], `Missing menu translation: ${text}`);
   }
   const parameters = (text) => [...text.matchAll(/\{\w+\}/g)].map(match => match[0]).sort();
@@ -248,7 +251,7 @@ test("website bookings notify exactly their selected branch using stored details
     assert.equal(stored.get(result.confirmation.reference).email_status, "sent");
     assert.equal(stored.get(result.confirmation.reference).source, "website");
     const email = emails.at(-1);
-    assert.deepEqual(email.body.to, [branch.id === "quan-7" ? "quan7@example.com" : "binhtan@example.com"]);
+    assert.deepEqual(email.body.to, [branchRecipients[branch.id]]);
     assert.equal(email.key, `booking/${result.confirmation.reference}`);
     for (const text of [branch.name, "Website", "Test Customer", "0909000000", "18:00", "Số khách: 2", "Ghế trẻ em"]) assert.ok(email.body.text.includes(text));
     assert.equal(email.body.html, undefined);
@@ -259,6 +262,7 @@ test("domain-free testing can route both branches to the same mailbox while pres
   process.env.BOOKING_EMAIL_FROM = "onboarding@resend.dev";
   process.env.BOOKING_EMAIL_QUAN_7 = "resend-account@example.com";
   process.env.BOOKING_EMAIL_BINH_TAN = "resend-account@example.com";
+  process.env.BOOKING_EMAIL_TAN_BINH = "resend-account@example.com";
   const { emails } = mockBookingServices(t);
   for (const branch of branches) {
     const form = bookingForm(branch.id);
@@ -270,7 +274,7 @@ test("domain-free testing can route both branches to the same mailbox while pres
     assert.ok(email.subject.includes(branch.name));
     assert.ok(email.text.includes(`Chi nhánh: ${branch.name}`));
   }
-  assert.equal(emails.length, 2);
+  assert.equal(emails.length, branches.length);
 });
 
 test("admin creates external bookings only for the authenticated branch", async (t) => {
@@ -319,12 +323,12 @@ test("master admins create bookings for either branch and mail follows the chose
     const result = await createAdminBooking({}, form);
     assert.equal(result.confirmation.branch.id, branch.id);
     assert.equal(stored.get(result.confirmation.reference).branch_id, branch.id);
-    assert.deepEqual(emails.at(-1).body.to, [branch.id === "quan-7" ? "quan7@example.com" : "binhtan@example.com"]);
+    assert.deepEqual(emails.at(-1).body.to, [branchRecipients[branch.id]]);
   }
   const invalid = bookingForm("all");
   invalid.set("source", "facebook");
   assert.ok((await createAdminBooking({}, invalid)).error);
-  assert.equal(stored.size, 2);
+  assert.equal(stored.size, branches.length);
 });
 
 test("master admins may retry another branch's email, still using that booking's recipient", async (t) => {
@@ -485,8 +489,8 @@ test("Friday through Sunday accept 18:00 and reject later arrivals in website an
       }
     }
   }
-  assert.equal(writes.length, 12);
-  assert.equal(emails.length, 12);
+  assert.equal(writes.length, 2 * branches.length * 3);
+  assert.equal(emails.length, 2 * branches.length * 3);
 });
 
 test("Monday through Thursday retain their final 20:30 slot", async (t) => {
@@ -559,6 +563,58 @@ test("unavailable hours fail without saving a booking or resetting the existing 
   service.hours.splice(0, service.hours.length);
   assert.ok((await submitBooking({}, bookingForm())).error);
   assert.equal(service.emails.length, 0);
+});
+
+test("Tân Bình uses all 16 PDF pages and keeps the other branches' menu assets", () => {
+  const branch = branches.find(row => row.id === "tan-binh");
+  assert.equal(branch.name, "Tân Bình");
+  assert.ok(branch.isPlaceholder);
+  assert.ok(branch.address && branch.hotline);
+  assert.equal(menuPages.length, 17);
+  assert.equal(menuImage(4), "/menu/04.webp");
+  assert.equal(menuImage(4, "quan-7"), "/menu/04.webp");
+  assert.equal(menuImage(4, "binh-tan"), "/menu/04.webp");
+  assert.equal(tanBinhMenuPages.length, 16);
+  assert.equal(tanBinhMenuPages[5], "Lẩu mì cay");
+  assert.equal(tanBinhMenuPages.at(-1), "Bìa sau");
+  for (let page = 1; page <= tanBinhMenuPages.length; page++) {
+    const imagePath = menuImage(page, "tan-binh");
+    assert.equal(imagePath, `/menu/tan-binh/${String(page).padStart(2, "0")}.webp`);
+    const image = readFileSync(new URL(`../public${imagePath}`, import.meta.url));
+    assert.ok(image.length > 1000, `Missing menu page ${page}`);
+    assert.equal(image.toString("ascii", 0, 4), "RIFF");
+    assert.equal(image.toString("ascii", 8, 12), "WEBP");
+  }
+});
+
+test("Tân Bình notification does not fall back to another branch's recipient", async (t) => {
+  const { emails, stored } = mockBookingServices(t);
+  t.mock.method(console, "error", () => {});
+  delete process.env.BOOKING_EMAIL_TAN_BINH;
+  const result = await submitBooking({}, bookingForm("tan-binh"));
+  assert.equal(result.confirmation.branch.id, "tan-binh");
+  assert.ok(result.warning);
+  assert.equal(stored.get(result.confirmation.reference).email_status, "failed");
+  assert.equal(emails.length, 0);
+});
+
+test("a Tân Bình branch admin receives only its assigned branch and may edit its hours", async (t) => {
+  const { hoursWrites } = mockBookingServices(t);
+  globalThis.restaurantTestCookies.set("lsm_admin", testToken);
+  const originalBranch = testAdmin.branch_id;
+  testAdmin.branch_id = "tan-binh";
+  try {
+    assert.equal((await getAdminBranch("quan-7")).id, "tan-binh");
+    assert.ok((await saveBookingHours({}, hoursForm("quan-7"))).error);
+    assert.ok((await saveBookingHours({}, hoursForm("tan-binh", "17:30"))).success);
+    const form = bookingForm("binh-tan");
+    form.set("time", "17:00");
+    form.set("source", "zalo");
+    assert.equal((await createAdminBooking({}, form)).confirmation.branch.id, "tan-binh");
+    assert.ok(hoursWrites[0].every(hour => hour.branch_id === "tan-binh"));
+  } finally {
+    testAdmin.branch_id = originalBranch;
+  }
 });
 
 test("dashboard queries scope both counts and filtered records to the signed-in branch", async (t) => {
