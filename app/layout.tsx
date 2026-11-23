@@ -25,7 +25,7 @@ export async function generateMetadata(): Promise<Metadata> {
   const { t } = await getI18n();
   return {
     title: { default: "Liu Shan Men | Taiwan Hotpot", template: "%s | Liu Shan Men" },
-    description: t("Khám phá lẩu Đài Loan và gửi yêu cầu đặt bàn tại Liu Shan Men Quận 7 hoặc Bình Tân."),
+    description: t("Khám phá lẩu Đài Loan, xem menu từng chi nhánh và gửi yêu cầu đặt bàn tại Liu Shan Men."),
   };
 }
 
