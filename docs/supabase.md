@@ -5,7 +5,7 @@
 ## Các bước cấu hình
 
 1. Tạo project Supabase và lưu mật khẩu database của project.
-2. Mở **SQL Editor**, chạy [migration khởi tạo](../supabase/migrations/20261122000000_create_restaurant.sql), sau đó [migration tài khoản admin](../supabase/migrations/20261123000000_database_admins.sql). Nếu đã chạy file đầu thì chỉ cần chạy file mới.
+2. Mở **SQL Editor**, chạy [migration khởi tạo](../supabase/migrations/20261122000000_create_restaurant.sql), [migration tài khoản admin](../supabase/migrations/20261123000000_database_admins.sql), [migration nguồn đặt bàn và email](../supabase/migrations/20261123010000_booking_sources_email.sql), [migration lọc theo ngày](../supabase/migrations/20261123020000_booking_dashboard_date.sql), [migration master admin](../supabase/migrations/20261123030000_master_admin.sql), rồi [migration giờ nhận đặt bàn](../supabase/migrations/20261123040000_branch_booking_hours.sql) theo thứ tự. Nếu đã chạy các file trước thì chỉ cần chạy file mới.
 3. Lấy **Project URL** và **secret API key** (`sb_secret_...`) trong phần Connect/API Keys của project. App dùng Data API, nên không cần đưa mật khẩu PostgreSQL hoặc connection string vào ứng dụng.
 4. Thêm các biến sau vào `.env.local` hiện có khi chạy local, hoặc vào biến môi trường runtime của hosting:
 
@@ -19,18 +19,21 @@
 5. Chạy `npm run admin:create` trong terminal tại thư mục dự án. Nhập username do bạn chọn, chọn chi nhánh và nhập hai lần mật khẩu 24–128 ký tự. Mật khẩu không hiển thị, không lưu vào source/env và chỉ hash scrypt được gửi lên database. Lệnh không ghi đè username đã tồn tại. Chạy lại để tạo thêm admin cho chi nhánh khác.
 6. Khởi động lại app, mở `/admin` và đăng nhập bằng tài khoản vừa tạo.
 
+Để tạo master admin, chạy `npm run admin:create-master` trong terminal tương tác sau khi áp dụng migration master. Nhập username riêng và hai lần mật khẩu ẩn. Tài khoản có `is_master = true`; `branch_id` giữ giá trị Quận 7 làm lựa chọn ban đầu của biểu mẫu, không giới hạn quyền truy cập. Master xem tổng cả hai chi nhánh, lọc từng chi nhánh, tạo đặt bàn, cập nhật trạng thái và thử gửi email cho cả hai. Không có tài khoản hay mật khẩu master mặc định.
+
 Không đặt secret key trong biến có tiền tố `NEXT_PUBLIC_`, source code hoặc GitHub. App chỉ gửi secret key trong header `apikey` từ server, theo [hướng dẫn API key của Supabase](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys).
 
 ## Schema và quyền truy cập
 
-- `public.bookings`: thông tin đặt bàn, chi nhánh, trạng thái và thời điểm tạo. UUID chống tạo trùng khi gửi lại cùng yêu cầu.
-- `public.admins`: username riêng, hash mật khẩu scrypt, chi nhánh, trạng thái hoạt động và phiên bản xác thực; không có tài khoản mẫu.
+- `public.bookings`: thông tin đặt bàn, chi nhánh, nguồn (`website`, `facebook`, `zalo`, `phone`, `other`), trạng thái đặt bàn, trạng thái email (`pending`, `sent`, `failed`) và thời điểm tạo. UUID chống tạo trùng khi gửi lại cùng yêu cầu.
+- `public.admins`: username riêng, hash mật khẩu scrypt, chi nhánh, cờ `is_master` mặc định `false`, trạng thái hoạt động và phiên bản xác thực; không có tài khoản mẫu.
 - `public.admin_sessions`: hash của token ngẫu nhiên, thời hạn, ID admin và phiên bản xác thực; không lưu token cookie hoặc mật khẩu thô.
-- `public.booking_dashboard`: RPC trả thống kê và danh sách của một chi nhánh, có lọc trạng thái. Trả một đối tượng JSON để không bị giới hạn mặc định số hàng của Data API cắt mất dữ liệu.
+- `public.branch_booking_hours`: giờ nhận đặt bàn cuối cùng của từng ngày trong tuần tại mỗi chi nhánh; Chủ nhật là 0, thứ Hai đến thứ Bảy là 1–6. Bật RLS và chỉ server có quyền đọc/ghi.
+- `public.booking_dashboard`: RPC trả thống kê và danh sách của một chi nhánh, có lọc ngày đặt bàn và trạng thái. Số đếm theo ngày được giữ nguyên khi chuyển trạng thái; danh sách trong ngày sắp xếp theo giờ khách đến. Trả một đối tượng JSON để không bị giới hạn mặc định số hàng của Data API cắt mất dữ liệu.
 
 Các bảng bật RLS; `anon` và `authenticated` không có quyền đọc/ghi. Chỉ server với secret key truy cập dữ liệu. Server xác thực tài khoản trong `admins` và áp điều kiện chi nhánh từ DB khi đọc hoặc cập nhật đặt bàn. Không sử dụng Supabase Auth hoặc tài khoản cố định trong code.
 
-Khóa tài khoản bằng cách đặt `admins.is_active` thành `false`. Thay đổi username, password_hash, chi nhánh hoặc trạng thái hoạt động sẽ đổi `auth_version`, khiến mọi phiên cũ mất hiệu lực ngay khi được kiểm tra lại. Phiên được tạo trước migration admin không còn đăng nhập được. Không tự nhập mật khẩu thô vào cột `password_hash`.
+Khóa tài khoản bằng cách đặt `admins.is_active` thành `false`. Thay đổi username, password_hash, chi nhánh, quyền master hoặc trạng thái hoạt động sẽ đổi `auth_version`, khiến mọi phiên cũ mất hiệu lực ngay khi được kiểm tra lại. Quyền master luôn lấy từ DB, không đọc từ cookie hay biểu mẫu. Phiên được tạo trước migration admin không còn đăng nhập được. Không tự nhập mật khẩu thô vào cột `password_hash`.
 
 Migration có thể chạy lại mà không xóa dữ liệu. Các file trong `supabase/tests/` chỉ dành cho database thử của CI; không chạy chúng trên project thật.
 
