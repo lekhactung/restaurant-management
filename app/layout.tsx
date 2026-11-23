@@ -1,5 +1,8 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
+import { Suspense } from "react";
+import LanguageProvider from "@/components/LanguageProvider";
+import { getI18n } from "@/lib/locale";
 import "./globals.css";
 
 const beVietnam = localFont({
@@ -18,15 +21,29 @@ const playfair = localFont({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  title: { default: "Liu Shan Men | Taiwan Hotpot", template: "%s | Liu Shan Men" },
-  description: "Khám phá lẩu Đài Loan và gửi yêu cầu đặt bàn tại Liu Shan Men Quận 7 hoặc Bình Tân.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return {
+    title: { default: "Liu Shan Men | Taiwan Hotpot", template: "%s | Liu Shan Men" },
+    description: t("Khám phá lẩu Đài Loan và gửi yêu cầu đặt bàn tại Liu Shan Men Quận 7 hoặc Bình Tân."),
+  };
+}
+
+async function LocalizedApp({ children }: { children: React.ReactNode }) {
+  const { locale } = await getI18n();
+  return <LanguageProvider locale={locale}>{children}</LanguageProvider>;
+}
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="vi" className={`${beVietnam.variable} ${playfair.variable}`}>
-      <body>{children}</body>
+    <html lang="vi" className={`${beVietnam.variable} ${playfair.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Keep the static root shell; apply the saved language before the first paint. */}
+        <script dangerouslySetInnerHTML={{ __html: `(function(){var m=document.cookie.match(/(?:^|;\\s*)lsm-language=([^;]*)/);var l=m&&m[1];document.documentElement.lang=l==='en'||l==='zh-TW'?l:'vi'})()` }} />
+      </head>
+      <body><Suspense fallback={<p className="site-wrap loading-text" role="status">Đang tải… / Loading… / 載入中…</p>}>
+        <LocalizedApp>{children}</LocalizedApp>
+      </Suspense></body>
     </html>
   );
 }

@@ -1,3 +1,4 @@
+import { getI18n } from "@/lib/locale";
 import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -8,7 +9,10 @@ import { branches } from "@/data/company";
 import { getAdminAccess } from "@/lib/admin-session";
 import { getBookingHours } from "@/lib/db";
 
-export const metadata: Metadata = { title: "Giờ nhận đặt bàn", robots: { index: false, follow: false } };
+export async function generateMetadata(): Promise<Metadata> {
+  const { t } = await getI18n();
+  return { title: t("Giờ nhận đặt bàn"), robots: { index: false, follow: false } };
+}
 
 async function SettingsContent() {
   await connection();
@@ -21,13 +25,14 @@ async function SettingsContent() {
   </div>;
 }
 
-export default function BookingSettingsPage() {
+export default async function BookingSettingsPage() {
+  const { t } = await getI18n();
   return <>
-    <PageBanner eyebrow="Khu vực quản trị" title="Giờ nhận đặt bàn">
-      <p>Chỉnh giờ nhận đặt bàn cuối cùng theo từng ngày cho chi nhánh của bạn.</p>
+    <PageBanner eyebrow={t("Khu vực quản trị")} title={t("Giờ nhận đặt bàn")}>
+      <p>{t("Chỉnh giờ nhận đặt bàn cuối cùng theo từng ngày cho chi nhánh của bạn.")}</p>
     </PageBanner>
-    <section className="site-wrap admin-content" aria-label="Cài đặt giờ nhận đặt bàn">
-      <Suspense fallback={<p className="loading-text">Đang tải giờ nhận đặt bàn…</p>}><SettingsContent /></Suspense>
+    <section className="site-wrap admin-content" aria-label={t("Cài đặt giờ nhận đặt bàn")}>
+      <Suspense fallback={<p className="loading-text">{t("Đang tải giờ nhận đặt bàn…")}</p>}><SettingsContent /></Suspense>
     </section>
   </>;
 }

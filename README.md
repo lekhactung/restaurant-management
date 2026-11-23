@@ -13,6 +13,8 @@
 | `/admin`   | Truy cập trực tiếp để đăng nhập và xử lý yêu cầu của chi nhánh |
 | `/admin/settings` | Chỉnh giờ nhận đặt bàn cuối cùng theo từng ngày của chi nhánh |
 
+Bộ chọn **Tiếng Việt / English / 繁體中文** trên header trang khách và admin đổi ngôn ngữ hiển thị, mặc định tiếng Việt. Lựa chọn lưu trong cookie `lsm-language` trong một năm, dùng chung giữa các trang; chuyển ngôn ngữ giữ dữ liệu biểu mẫu đang nhập. Bản dịch giao diện và thông báo nằm trong `lib/i18n.ts`; ngày hiển thị theo ngôn ngữ. Tên chi nhánh, địa chỉ, dữ liệu khách nhập và email vận hành giữ nguyên. Menu dạng ảnh giữ chữ trong ảnh gốc; phần điều hướng và tên trang menu được dịch.
+
 Nút **Hỏi đáp** ở góc dưới các trang khách mở khung hỗ trợ với lối tắt đến menu, đặt bàn và chi nhánh. Giao diện nằm trong `components/chat/CustomerChat.tsx`, dùng chung qua `app/(public)/layout.tsx`. Ô nhập và nút gửi tạm khóa, hiển thị thông báo chat sắp ra mắt; chưa gửi hoặc lưu câu hỏi. Khi triển khai chatbot RAG, kết nối API phía server tại component này rồi bật luồng gửi và nhận câu trả lời.
 
 Admin chi nhánh chỉ đọc/ghi đặt bàn của chi nhánh được gán trong database. Master admin đọc/ghi đặt bàn của cả hai chi nhánh, xem chung hoặc lọc từng chi nhánh, tạo yêu cầu và cập nhật trạng thái. Chạy `npm run admin:create-master` để tạo tài khoản master với username riêng và mật khẩu nhập ẩn. Ứng dụng không đọc username hoặc mật khẩu admin từ source code hay env.

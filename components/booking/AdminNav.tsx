@@ -1,14 +1,17 @@
 "use client";
 
+import { useI18n } from "@/components/LanguageProvider";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 export default function AdminNav() {
+  const { t } = useI18n();
   const pathname = usePathname();
-  return <nav className="button-row admin-nav" aria-label="Điều hướng quản trị">
+  return <nav className="button-row admin-nav" aria-label={t("Điều hướng quản trị")}>
     {[
-      { href: "/admin", label: "Đặt bàn" },
-      { href: "/admin/settings", label: "Giờ nhận đặt bàn" },
+      { href: "/admin", label: t("Đặt bàn") },
+      { href: "/admin/settings", label: t("Giờ nhận đặt bàn") },
     ].map(({ href, label }) => (
       <Link key={href} href={href} prefetch={false} aria-current={pathname === href ? "page" : undefined}>{label}</Link>
     ))}

@@ -25,6 +25,10 @@ const { authenticateAdmin, getAdminAccess, getAdminBranch, startAdminSession, en
 const { hashAdminPassword, verifyAdminPassword } = await import("../lib/admin-password.ts");
 const { branches } = await import("../data/company.ts");
 const { bookingCalendarWeek, isBookingDate, lastBookingTime, maxGuests } = await import("../lib/booking.ts");
+const { menuPages } = await import("../data/menu.ts");
+const { changeLanguage } = await import("../app/language.ts");
+const { getI18n } = await import("../lib/locale.ts");
+const { createTranslator, formatDate, localeCookie, locales, messages, parseLocale } = await import("../lib/i18n.ts");
 const envNames = ["SUPABASE_URL", "SUPABASE_SECRET_KEY", "RESEND_API_KEY", "BOOKING_EMAIL_FROM", "BOOKING_EMAIL_QUAN_7", "BOOKING_EMAIL_BINH_TAN"];
 const savedEnv = Object.fromEntries(envNames.map((name) => [name, process.env[name]]));
 const testPassword = randomBytes(24).toString("base64url");
@@ -61,6 +65,55 @@ function bookingForm(branchId = "quan-7") {
   })) form.set(key, value);
   return form;
 }
+
+test("language preferences persist across routes and reject unsupported values", async () => {
+  assert.equal((await getI18n()).locale, "vi");
+  for (const locale of locales) {
+    await changeLanguage(locale);
+    const stored = globalThis.restaurantTestCookies.get(localeCookie);
+    assert.equal(stored.value, locale);
+    assert.equal(stored.options.path, "/");
+    assert.equal(stored.options.maxAge, 365 * 24 * 60 * 60);
+    assert.equal((await getI18n()).locale, locale);
+  }
+  await assert.rejects(changeLanguage("zh-CN"), /Unsupported language/);
+  assert.equal(globalThis.restaurantTestCookies.get(localeCookie).value, "zh-TW");
+  globalThis.restaurantTestCookies.set(localeCookie, "unsupported");
+  assert.equal((await getI18n()).locale, "vi");
+  assert.equal(parseLocale(["en"]), "vi");
+});
+
+test("English and Traditional Chinese cover menu text and preserve all interpolation values", () => {
+  for (const text of menuPages) {
+    assert.ok(messages[text], `Missing menu translation: ${text}`);
+  }
+  const parameters = (text) => [...text.matchAll(/\{\w+\}/g)].map(match => match[0]).sort();
+  for (const [source, translations] of Object.entries(messages)) {
+    for (const text of translations) {
+      assert.ok(text.trim());
+      assert.deepEqual(parameters(text), parameters(source), `Translation lost a value: ${source}`);
+    }
+  }
+  assert.equal(createTranslator("en")("{count} người", { count: 12 }), "12 guests");
+  assert.equal(createTranslator("zh-TW")("{count} người", { count: 12 }), "12 位");
+  assert.equal(formatDate("2026-12-03", "en"), "03/12/2026");
+  assert.equal(formatDate("2026-12-03", "zh-TW"), "2026/12/03");
+});
+
+test("booking and admin validation use the selected language without calling storage", async (t) => {
+  const network = t.mock.method(globalThis, "fetch", () => { throw new Error("Unexpected request"); });
+  for (const locale of ["en", "zh-TW"]) {
+    await changeLanguage(locale);
+    const translate = createTranslator(locale);
+    const form = bookingForm();
+    form.set("guests", "0");
+    const result = await submitBooking({}, form);
+    assert.equal(result.error, translate("Vui lòng chọn từ 1–{max} khách và nhập ghi chú tối đa 500 ký tự.", { max: maxGuests }));
+    assert.equal((await createAdminBooking({}, form)).error, translate("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."));
+    assert.equal((await saveBookingHours({}, form)).error, translate("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."));
+  }
+  assert.equal(network.mock.calls.length, 0);
+});
 
 // Exercise the real actions against isolated storage and mail HTTP boundaries.
 function mockBookingServices(t) {

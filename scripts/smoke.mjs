@@ -42,3 +42,21 @@ for (const path of ["/", "/menu", "/booking", "/admin", "/admin/settings", "/log
   }
   console.log(`OK ${path}`);
 }
+
+// Exercise request-time localization, including reused URLs and invalid-cookie fallback.
+for (const [language, expected] of [
+  ["en", { home: "Taiwanese hotpot,", booking: "Request a table online", menu: "Liu Shan Men menu", admin: "Admin sign in", settings: "Booking hours" }],
+  ["zh-TW", { home: "台灣火鍋，", booking: "線上訂位", menu: "六扇門菜單", admin: "管理員登入", settings: "訂位時間設定" }],
+  ["invalid", { home: "Lẩu Đài Loan,", booking: "Giữ bàn trực tuyến", menu: "Menu Liu Shan Men", admin: "Đăng nhập quản trị", settings: "Giờ nhận đặt bàn" }],
+]) {
+  for (const [path, key] of [["/", "home"], ["/booking", "booking"], ["/menu", "menu"], ["/admin", "admin"], ["/admin/settings", "settings"]]) {
+    const response = await fetch(new URL(path, baseUrl), { headers: { Cookie: `lsm-language=${language}` }, signal: AbortSignal.timeout(30_000) });
+    assert.equal(response.status, 200);
+    const html = (await response.text()).replace(/<!--[\s\S]*?-->/g, "");
+    assert.ok(html.includes(expected[key]), `${language} ${path} must render translated content`);
+    assert.match(html, /<select[^>]*name="language"/, "Every header must include the language picker");
+    const selected = language === "invalid" ? "vi" : language;
+    assert.ok(new RegExp(`value="${selected}"[^>]*selected=""`).test(html), "The picker must reflect the saved language");
+    console.log(`OK ${language} ${path}`);
+  }
+}
