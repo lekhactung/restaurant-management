@@ -6,20 +6,21 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { submitBooking } from "@/app/(public)/booking/actions";
 import { createAdminBooking } from "@/app/admin/actions";
-import { branches, getBranch, type Branch } from "@/data/company";
+import { branches, getBranch, type Branch, type BranchId } from "@/data/company";
 import { bookingSources, lastBookingTime, maxGuests, timeSlots, type BookingHour, type restaurantClock } from "@/lib/booking";
 import { formatDate } from "@/lib/i18n";
 
-export default function BookingForm({ clock, requestId, hours, adminBranch, canChooseBranch = false }: {
+export default function BookingForm({ clock, requestId, hours, adminBranch, initialBranchId, canChooseBranch = false }: {
   clock: ReturnType<typeof restaurantClock>;
   requestId: string;
   hours: BookingHour[];
   adminBranch?: Branch;
+  initialBranchId?: BranchId;
   canChooseBranch?: boolean;
 }) {
   const { t, locale } = useI18n();
   const [result, formAction, pending] = useActionState(adminBranch ? createAdminBooking : submitBooking, {});
-  const [details, setDetails] = useState({ branchId: adminBranch?.id ?? "", name: "", phone: "", date: "", guests: "2", time: "", notes: "" });
+  const [details, setDetails] = useState({ branchId: adminBranch?.id ?? initialBranchId ?? "", name: "", phone: "", date: "", guests: "2", time: "", notes: "" });
   const branch = getBranch(details.branchId);
   const update = (field: keyof typeof details, value: string) => {
     setDetails((current) => ({ ...current, [field]: value }));
@@ -39,7 +40,7 @@ export default function BookingForm({ clock, requestId, hours, adminBranch, canC
             {result.warning ? <p className="form-error" role="alert">{result.warning}</p> : <p>{t("Email thông báo đã được gửi cho chi nhánh.")}</p>}
             {/* A fresh page gives the next booking a new request ID and clears the receipt. */}
             <a href="/admin?date=all" className="btn-primary">{t("Tạo đặt bàn khác")}</a>
-          </> : <Link href="/menu" className="btn-primary">{t("Xem thực đơn")} <span aria-hidden="true">→</span></Link>}
+          </> : <Link href={`/menu?branch=${bookedBranch.id}`} className="btn-primary">{t("Xem thực đơn")} <span aria-hidden="true">→</span></Link>}
         </div>
       </section>
     );
@@ -123,6 +124,7 @@ export default function BookingForm({ clock, requestId, hours, adminBranch, canC
           <div><dt>{t("Giờ")}</dt><dd>{details.time || t("Chưa chọn")}</dd></div>
           <div><dt>{t("Số khách")}</dt><dd>{t("{count} người", { count: details.guests })}</dd></div>
         </dl>
+        {branch && <Link href={`/menu?branch=${branch.id}`} className="text-link">{t("Xem menu {branch}", { branch: branch.name })} <span aria-hidden="true">→</span></Link>}
         <p className="summary-note">{t("Sau khi nhận yêu cầu, nhà hàng sẽ liên hệ qua số điện thoại bạn cung cấp để xác nhận bàn.")}</p>
       </aside>}
     </div>
