@@ -6,6 +6,7 @@ import { databaseRequest } from "@/lib/db";
 const recipientVariables = {
   "quan-7": "BOOKING_EMAIL_QUAN_7",
   "binh-tan": "BOOKING_EMAIL_BINH_TAN",
+  "tan-binh": "BOOKING_EMAIL_TAN_BINH",
 } as const;
 
 export async function notifyBooking(booking: Booking): Promise<boolean> {
