@@ -60,7 +60,6 @@ button:disabled { cursor: default; opacity: .55; }
 .language-error { position: absolute; z-index: 12; top: 100%; right: 0; width: 240px; padding: 10px; background: var(--color-cream); border: 1px solid var(--color-brand); font-size: .8rem; }
 html:lang(zh-TW) { --font-sans: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif; --font-display: "Microsoft JhengHei", "PingFang TC", "Noto Sans TC", sans-serif; }
 
-
 .btn-primary, .btn-light, .btn-outline, .btn-border, .filter-button {
   display: inline-flex;
   min-height: 46px;
@@ -99,7 +98,7 @@ html:lang(zh-TW) { --font-sans: "Microsoft JhengHei", "PingFang TC", "Noto Sans 
 
 .visit-section { margin-top: 48px; }
 .visit-section h2 { margin-bottom: 18px; }
-.visit-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.visit-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 20px; }
 .visit-grid > div { padding: 20px 24px; border: 1px solid var(--color-sand-line); }
 .visit-grid .eyebrow { margin-bottom: .4rem; }
 .visit-grid a:hover { color: var(--color-brand); text-decoration: underline; }
@@ -117,7 +116,7 @@ html:lang(zh-TW) { --font-sans: "Microsoft JhengHei", "PingFang TC", "Noto Sans 
 .highlight-card > span, .menu-sheet > span { display: flex; justify-content: space-between; gap: 8px; padding: 14px 16px; font-size: .86rem; font-weight: 600; color: var(--color-brand-dark); }
 
 .map-section { padding-block: clamp(36px, 5vw, 60px); background: var(--color-sand); border-top: 1px solid var(--color-sand-line); }
-.map-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; }
+.map-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 24px; }
 .map-card { display: flex; flex-direction: column; min-width: 0; background: var(--color-cream); border: 1px solid var(--color-sand-line); }
 .map-card-info { display: flex; flex-direction: column; align-items: flex-start; flex: 1; padding: 24px; }
 .map-card h3 { font-size: 1.5rem; }
@@ -140,12 +139,15 @@ html:lang(zh-TW) { --font-sans: "Microsoft JhengHei", "PingFang TC", "Noto Sans 
 .page-banner h1 + p { color: #fff3e6; margin-top: .9rem; max-width: 40rem; font-size: .95rem; line-height: 1.65; }
 .loading-text { padding-block: 48px; color: var(--color-muted); }
 
-.menu-language-note { margin-bottom: 24px; color: var(--color-muted); font-size: .9rem; }
 .menu-section { padding-block: 36px 60px; }
 .menu-filters { margin-bottom: 22px; }
+.menu-branch-title { margin-bottom: 20px; }
+.menu-sample-note { margin-bottom: 24px; color: var(--color-muted); font-size: .9rem; }
+.menu-booking-link { margin-top: 24px; }
 .admin-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px; margin-bottom: 22px; }
 .menu-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 22px; }
 .menu-sheet { background: var(--color-sand); border: 1px solid var(--color-sand-line); text-align: left; }
+.menu-sheet-extra, .menu-swipe-controls, .menu-swipe-hint { display: none; }
 .menu-sheet:hover { border-color: var(--color-brand); }
 .menu-sheet img { display: block; width: 100%; height: auto; }
 .menu-pagination { display: flex; align-items: center; justify-content: center; gap: clamp(10px, 4vw, 26px); margin-top: 26px; font-size: .84rem; }
@@ -256,6 +258,15 @@ textarea.field-input { resize: vertical; }
 
 @media (max-width: 760px) {
   .site-wrap { width: calc(100% - 36px); }
+  .menu-grid { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .menu-grid::-webkit-scrollbar { display: none; }
+  .menu-sheet { display: block; flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
+  .menu-sheet:focus-visible { outline-offset: -3px; }
+  .menu-swipe-controls { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; }
+  .menu-swipe-controls .btn-border { min-width: 44px; padding-inline: 12px; }
+  .menu-swipe-controls p { font-size: .9rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+  .menu-swipe-hint { display: block; margin-bottom: 12px; color: var(--color-muted); text-align: center; font-size: .8rem; }
+  .menu-pagination { display: none; }
   .hero-grid, .booking-grid, .map-grid { grid-template-columns: 1fr; }
   .hero-grid { gap: 26px; }
   .hero-image img { aspect-ratio: 4 / 3; }
