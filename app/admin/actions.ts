@@ -2,7 +2,11 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { authenticateAdmin, endAdminSession, getAdminBranch, startAdminSession } from "@/lib/admin-session";
+import { authenticateAdmin, endAdminSession, getAdminAccess, startAdminSession } from "@/lib/admin-session";
+import { getBranch } from "@/data/company";
+import { bookingSources, bookingWeekdays, timeSlots, type Booking, type BookingHoursResult, type BookingResult, type BookingSource } from "@/lib/booking";
+import { notifyBooking } from "@/lib/booking-email";
+import { createBooking } from "@/lib/create-booking";
 import { databaseRequest } from "@/lib/db";
 
 export async function signIn(_previous: string, form: FormData) {
@@ -23,15 +27,79 @@ export async function signOut() {
   redirect("/admin");
 }
 
+export async function createAdminBooking(_previous: BookingResult, form: FormData): Promise<BookingResult> {
+  try {
+    const access = await getAdminAccess();
+    if (!access) return { error: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." };
+    const branch = access.isMaster ? getBranch(form.get("branchId")) : access.branch;
+    if (!branch) return { error: "Vui lòng chọn chi nhánh đặt bàn." };
+    const source = String(form.get("source") ?? "");
+    if (source === "website" || !Object.hasOwn(bookingSources, source)) {
+      return { error: "Vui lòng chọn nguồn nhận đặt bàn." };
+    }
+    const result = await createBooking(form, branch, source as BookingSource);
+    if (result.confirmation) revalidatePath("/admin");
+    return result;
+  } catch {
+    return { error: "Chưa tạo được đặt bàn. Vui lòng thử lại sau." };
+  }
+}
+
+export async function retryBookingEmail(_previous: string, form: FormData): Promise<string> {
+  try {
+    const access = await getAdminAccess();
+    if (!access) return "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.";
+    const id = String(form.get("id") ?? "");
+    if (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id)) return "Mã yêu cầu không hợp lệ.";
+    const query: Record<string, string> = { id: `eq.${id}`, select: "*", limit: "1" };
+    if (!access.isMaster) query.branch_id = `eq.${access.branch.id}`;
+    const [booking] = await databaseRequest<Booking[]>("bookings", query);
+    if (!booking) return "Không tìm thấy yêu cầu của chi nhánh.";
+    const sent = await notifyBooking(booking);
+    revalidatePath("/admin");
+    return sent ? "" : "Chưa gửi được email. Vui lòng kiểm tra cấu hình email hoặc thử lại sau.";
+  } catch {
+    return "Chưa gửi được email. Vui lòng thử lại sau.";
+  }
+}
+
+export async function saveBookingHours(_previous: BookingHoursResult, form: FormData): Promise<BookingHoursResult> {
+  try {
+    const access = await getAdminAccess();
+    if (!access) return { error: "Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại." };
+    const branch = getBranch(form.get("branchId"));
+    if (!branch || (!access.isMaster && branch.id !== access.branch.id)) {
+      return { error: "Bạn không có quyền chỉnh giờ nhận đặt bàn của chi nhánh này." };
+    }
+    const hours = bookingWeekdays.map(({ value }) => ({
+      branch_id: branch.id, weekday: value, last_booking_time: String(form.get(`cutoff.${value}`) ?? ""),
+    }));
+    if (hours.some((hour) => !timeSlots.includes(hour.last_booking_time))) {
+      return { error: `Vui lòng nhập đủ giờ cho 7 ngày, từ ${timeSlots[0]} đến ${timeSlots.at(-1)}, cách nhau 30 phút.` };
+    }
+    await databaseRequest("branch_booking_hours", { on_conflict: "branch_id,weekday" }, {
+      method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" }, body: JSON.stringify(hours),
+    });
+    revalidatePath("/admin/settings");
+    revalidatePath("/admin");
+    revalidatePath("/booking");
+    return { success: `Đã lưu giờ nhận đặt bàn cho chi nhánh ${branch.name}.` };
+  } catch {
+    return { error: "Chưa lưu được giờ nhận đặt bàn. Vui lòng thử lại sau." };
+  }
+}
+
 export async function reviewBooking(form: FormData) {
-  const branch = await getAdminBranch();
-  if (!branch) redirect("/admin");
+  const access = await getAdminAccess();
+  if (!access) redirect("/admin");
   const id = String(form.get("id") ?? "");
   if (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id)) return;
   const status = form.get("status");
   if (status !== "confirmed" && status !== "declined") return;
 
-  await databaseRequest("bookings", { id: `eq.${id}`, branch_id: `eq.${branch.id}`, status: "eq.pending" }, {
+  const query: Record<string, string> = { id: `eq.${id}`, status: "eq.pending" };
+  if (!access.isMaster) query.branch_id = `eq.${access.branch.id}`;
+  await databaseRequest("bookings", query, {
     method: "PATCH", body: JSON.stringify({ status }),
   });
   revalidatePath("/admin");
