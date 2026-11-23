@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { setTimeout } from "node:timers/promises";
 
 const baseUrl = new URL(process.env.SMOKE_BASE_URL || "http://127.0.0.1:3000");
+// Local CI intentionally has no database credentials; configured or remote servers must render the form.
+const requireBookingForm = Boolean(process.env.SUPABASE_URL || process.env.SUPABASE_SECRET_KEY)
+  || !["localhost", "127.0.0.1", "[::1]"].includes(baseUrl.hostname);
 const deadline = Date.now() + 60_000;
 let ready = false;
 
@@ -20,10 +23,10 @@ while (Date.now() < deadline) {
 }
 assert.ok(ready, `Production server did not become ready at ${baseUrl.origin}`);
 
-for (const path of ["/", "/menu", "/booking", "/admin", "/admin/settings", "/logo.svg", "/menu/01.webp", "/_next/image?url=%2Fhotpot.webp&w=640&q=75"]) {
+for (const path of ["/", "/menu", "/menu?branch=tan-binh", "/menu?branch=tan-binh&page=16", "/booking", "/booking?branch=tan-binh", "/admin", "/admin/settings", "/logo.svg", "/menu/01.webp", "/menu/tan-binh/01.webp", "/menu/tan-binh/16.webp", "/_next/image?url=%2Fhotpot.webp&w=640&q=75", "/_next/image?url=%2Fmenu%2Ftan-binh%2F08.webp&w=1080&q=75"]) {
   const response = await fetch(new URL(path, baseUrl), { signal: AbortSignal.timeout(30_000) });
   assert.equal(response.status, 200, `${path} must return HTTP 200`);
-  if (["/", "/menu", "/booking", "/admin", "/admin/settings"].includes(path)) {
+  if (["/", "/menu", "/booking", "/admin", "/admin/settings"].includes(new URL(path, baseUrl).pathname)) {
     const html = await response.text();
     if (path.startsWith("/admin")) {
       assert.doesNotMatch(html, /id="customer-chat"/, "The customer chat must not appear in admin");
@@ -34,8 +37,19 @@ for (const path of ["/", "/menu", "/booking", "/admin", "/admin/settings", "/log
     }
     if (path === "/") {
       assert.match(html, /id="ban-do"/, "The homepage must include the map section");
-      assert.equal((html.match(/<iframe\b/g) || []).length, 2, "Both branch maps must render");
+      assert.equal((html.match(/<iframe\b/g) || []).length, 3, "All three branch maps must render");
+      assert.match(html, /Tân Bình/, "The new branch must appear on the homepage");
     }
+    if (path === "/menu?branch=tan-binh") {
+      assert.match(html.replace(/<!--[\s\S]*?-->/g, ""), /Thực đơn Tân Bình/, "The branch-specific menu must render");
+      assert.ok(html.includes(encodeURIComponent("/menu/tan-binh/01.webp")), "Tân Bình must render pages from its supplied PDF");
+      assert.match(html, /Phóng to trang/, "PDF menu pages must support zooming");
+      assert.match(html, /class="menu-swipe-controls"/, "Mobile menus must include page controls");
+      assert.match(html, /Vuốt ngang để xem trang khác/, "Mobile menus must explain swipe navigation");
+      assert.doesNotMatch(html, /menu-price-grid/, "The sample price list must be replaced");
+    }
+    if (path === "/menu?branch=tan-binh&page=16") assert.ok(html.includes(encodeURIComponent("/menu/tan-binh/16.webp")), "The final PDF page must be reachable");
+    if (path === "/booking?branch=tan-binh" && requireBookingForm) assert.match(html, /value="tan-binh" selected=""/, "The menu booking link must preselect Tân Bình");
   } else {
     const body = await response.arrayBuffer();
     assert.ok(body.byteLength > 0, `${path} must return a nonempty response`);
@@ -45,11 +59,11 @@ for (const path of ["/", "/menu", "/booking", "/admin", "/admin/settings", "/log
 
 // Exercise request-time localization, including reused URLs and invalid-cookie fallback.
 for (const [language, expected] of [
-  ["en", { home: "Taiwanese hotpot,", booking: "Request a table online", menu: "Liu Shan Men menu", admin: "Admin sign in", settings: "Booking hours" }],
-  ["zh-TW", { home: "台灣火鍋，", booking: "線上訂位", menu: "六扇門菜單", admin: "管理員登入", settings: "訂位時間設定" }],
-  ["invalid", { home: "Lẩu Đài Loan,", booking: "Giữ bàn trực tuyến", menu: "Menu Liu Shan Men", admin: "Đăng nhập quản trị", settings: "Giờ nhận đặt bàn" }],
+  ["en", { home: "Taiwanese hotpot,", booking: "Request a table online", menu: "Tân Bình menu", admin: "Admin sign in", settings: "Booking hours" }],
+  ["zh-TW", { home: "台灣火鍋，", booking: "線上訂位", menu: "Tân Bình 菜單", admin: "管理員登入", settings: "訂位時間設定" }],
+  ["invalid", { home: "Lẩu Đài Loan,", booking: "Giữ bàn trực tuyến", menu: "Thực đơn Tân Bình", admin: "Đăng nhập quản trị", settings: "Giờ nhận đặt bàn" }],
 ]) {
-  for (const [path, key] of [["/", "home"], ["/booking", "booking"], ["/menu", "menu"], ["/admin", "admin"], ["/admin/settings", "settings"]]) {
+  for (const [path, key] of [["/", "home"], ["/booking?branch=tan-binh", "booking"], ["/menu?branch=tan-binh", "menu"], ["/admin", "admin"], ["/admin/settings", "settings"]]) {
     const response = await fetch(new URL(path, baseUrl), { headers: { Cookie: `lsm-language=${language}` }, signal: AbortSignal.timeout(30_000) });
     assert.equal(response.status, 200);
     const html = (await response.text()).replace(/<!--[\s\S]*?-->/g, "");
@@ -57,6 +71,7 @@ for (const [language, expected] of [
     assert.match(html, /<select[^>]*name="language"/, "Every header must include the language picker");
     const selected = language === "invalid" ? "vi" : language;
     assert.ok(new RegExp(`value="${selected}"[^>]*selected=""`).test(html), "The picker must reflect the saved language");
+    if (key === "booking" && requireBookingForm) assert.match(html, /value="tan-binh" selected=""/, "Localization must retain the selected branch");
     console.log(`OK ${language} ${path}`);
   }
 }
