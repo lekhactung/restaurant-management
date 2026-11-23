@@ -18,9 +18,9 @@ $$;
 set local role service_role;
 do $$
 begin
-  assert (select count(*) from public.branch_booking_hours) = 14, 'Both branches need seven daily cutoffs';
-  assert (select count(*) from public.branch_booking_hours where weekday in (0, 5, 6) and last_booking_time = '18:00') = 6, 'Friday through Sunday must default to 18:00';
-  assert (select count(*) from public.branch_booking_hours where weekday between 1 and 4 and last_booking_time = '20:30') = 8, 'Other days must retain their final booking slot';
+  assert (select count(*) from public.branch_booking_hours) = 21, 'All three branches need seven daily cutoffs';
+  assert (select count(*) from public.branch_booking_hours where weekday in (0, 5, 6) and last_booking_time = '18:00') = 9, 'Friday through Sunday must default to 18:00';
+  assert (select count(*) from public.branch_booking_hours where weekday between 1 and 4 and last_booking_time = '20:30') = 12, 'Other days must retain their final booking slot';
   begin
     update public.branch_booking_hours set last_booking_time = '18:15' where branch_id = 'quan-7';
     raise exception 'Half-hour cutoff constraint was not enforced';
@@ -153,6 +153,26 @@ begin
   update public.admins set is_master = false where id = account_id;
   select auth_version into changed_version from public.admins where id = account_id;
   assert changed_version <> original_version, 'Revoking master access must revoke sessions';
+end;
+$$;
+
+do $$
+declare new_booking uuid := gen_random_uuid(); new_admin uuid;
+begin
+  insert into public.bookings (id, branch_id, name, phone, date, time, guests, source)
+  values (new_booking, 'tan-binh', 'Tân Bình Test', '0900000000', current_date + 1, '18:00', 2, 'zalo');
+  assert (select branch_id from public.bookings where id = new_booking) = 'tan-binh', 'Tân Bình bookings must be accepted';
+  assert exists (select 1 from jsonb_array_elements(public.booking_dashboard(null, null) -> 'bookings') b where b ->> 'id' = new_booking::text), 'Master dashboard must include Tân Bình';
+  assert jsonb_array_length(public.booking_dashboard('tan-binh', null) -> 'bookings') = 1, 'Tân Bình dashboard must remain branch-scoped';
+  insert into public.admins (username, password_hash, branch_id)
+  values (md5(gen_random_uuid()::text), 'scrypt$32768$8$3$' || repeat('0', 32) || '$' || repeat('0', 128), 'tan-binh')
+  returning id into new_admin;
+  assert (select not is_master and branch_id = 'tan-binh' from public.admins where id = new_admin), 'A Tân Bình admin must retain branch-only access';
+  begin
+    update public.bookings set branch_id = 'unknown' where id = new_booking;
+    raise exception 'Unknown branch constraint was not enforced';
+  exception when check_violation then null;
+  end;
 end;
 $$;
 
