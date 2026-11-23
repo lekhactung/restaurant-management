@@ -10,3 +10,7 @@ services:
     environment:
       SUPABASE_URL: ${SUPABASE_URL:?Set the Supabase project URL}
       SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:?Set the server-only Supabase secret key}
+      RESEND_API_KEY: ${RESEND_API_KEY:-}
+      BOOKING_EMAIL_FROM: ${BOOKING_EMAIL_FROM:-}
+      BOOKING_EMAIL_QUAN_7: ${BOOKING_EMAIL_QUAN_7:-}
+      BOOKING_EMAIL_BINH_TAN: ${BOOKING_EMAIL_BINH_TAN:-}
