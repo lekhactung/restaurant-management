@@ -11,10 +11,21 @@
 | `/menu`    | Xem, lọc và phóng to 17 trang thực đơn Bình Tân                |
 | `/booking` | Chọn chi nhánh và gửi yêu cầu đặt bàn                          |
 | `/admin`   | Truy cập trực tiếp để đăng nhập và xử lý yêu cầu của chi nhánh |
+| `/admin/settings` | Chỉnh giờ nhận đặt bàn cuối cùng theo từng ngày của chi nhánh |
 
-Mỗi admin được gán một chi nhánh trong database. Ứng dụng không đọc username hoặc mật khẩu admin từ source code hay env.
+Nút **Hỏi đáp** ở góc dưới các trang khách mở khung hỗ trợ với lối tắt đến menu, đặt bàn và chi nhánh. Giao diện nằm trong `components/chat/CustomerChat.tsx`, dùng chung qua `app/(public)/layout.tsx`. Ô nhập và nút gửi tạm khóa, hiển thị thông báo chat sắp ra mắt; chưa gửi hoặc lưu câu hỏi. Khi triển khai chatbot RAG, kết nối API phía server tại component này rồi bật luồng gửi và nhận câu trả lời.
+
+Admin chi nhánh chỉ đọc/ghi đặt bàn của chi nhánh được gán trong database. Master admin đọc/ghi đặt bàn của cả hai chi nhánh, xem chung hoặc lọc từng chi nhánh, tạo yêu cầu và cập nhật trạng thái. Chạy `npm run admin:create-master` để tạo tài khoản master với username riêng và mật khẩu nhập ẩn. Ứng dụng không đọc username hoặc mật khẩu admin từ source code hay env.
 
 Yêu cầu mới có trạng thái **Chờ xác nhận**. Quản trị viên liên hệ khách theo số điện thoại trong yêu cầu và cập nhật trạng thái sau khi xử lý.
+
+Mặc định thứ Sáu, thứ Bảy và Chủ nhật nhận đặt bàn đến **18:00**, bao gồm đúng 18:00; thứ Hai đến thứ Năm đến 20:30. Admin mở **Giờ nhận đặt bàn** trên header để chỉnh giờ cuối theo từng ngày. Giờ được hiểu là giờ khách đến, theo múi giờ Việt Nam. Áp dụng cho cả website và admin nhập; yêu cầu đã lưu được giữ nguyên. Xem [cấu hình giờ nhận đặt bàn](docs/booking-hours.md).
+
+Trang `/admin` mặc định hiển thị đặt bàn hôm nay theo giờ Việt Nam. Bấm vào ô ngày trong lịch ngang để tải đặt bàn của ngày đó; dùng **Tuần trước**, **Hôm nay** và **Tuần sau** để chuyển tuần. Mỗi ô hiển thị tổng số yêu cầu của ngày tại chi nhánh đang xem, gồm mọi trạng thái; ngày trống hiện `0`, ngày có đặt bàn được làm nổi bật. Bộ lọc trạng thái áp dụng cho danh sách của ngày đang chọn; danh sách trong ngày sắp xếp theo giờ khách đến.
+
+Trong `/admin`, mở **Tạo đặt bàn từ nguồn khác** để nhập yêu cầu từ Facebook, Zalo, điện thoại hoặc nguồn khác. Admin chi nhánh tạo cho chi nhánh được gán; master admin chọn chi nhánh cần tạo. Nguồn được hiển thị trong danh sách và email thông báo.
+
+Mỗi yêu cầu mới từ website hoặc admin đều gửi email đến đúng chi nhánh qua Resend. Chạy migration mới và cấu hình email theo [hướng dẫn thông báo đặt bàn](docs/booking-email.md). Nếu gửi lỗi, yêu cầu vẫn được lưu; admin thấy trạng thái email và có thể **Thử gửi email**.
 
 ## Lưu trữ
 
