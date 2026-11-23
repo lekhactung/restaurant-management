@@ -36,9 +36,11 @@ export default async function Home() {
             <div key={branch.id}>
               <p className="eyebrow">{branch.name}</p>
               <p>{branch.address}</p>
+              {branch.isPlaceholder && <p className="field-hint">{t("Địa chỉ và hotline mẫu, đang chờ cập nhật.")}</p>}
               <p className="branch-hotline">
                 {t("Hotline")} <a href={`tel:${branch.hotline}`}>{branch.hotline}</a>
               </p>
+              <Link className="text-link" href={`/menu?branch=${branch.id}`}>{t("Xem menu chi nhánh")} <span aria-hidden="true">→</span></Link>
             </div>
           ))}
           <div>
@@ -74,6 +76,7 @@ export default async function Home() {
                 <div className="map-card-info">
                   <h3 id={`map-${branch.id}`}>{t("Chi nhánh {branch}", { branch: branch.name })}</h3>
                   <p>{branch.address}</p>
+                  {branch.isPlaceholder && <p className="field-hint">{t("Thông tin vị trí mẫu, đang chờ cập nhật.")}</p>}
                   <a
                     className="btn-border"
                     href={`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(branch.address)}`}
