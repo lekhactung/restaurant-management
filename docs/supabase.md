@@ -19,9 +19,7 @@
 5. Chạy `npm run admin:create` trong terminal tại thư mục dự án. Nhập username do bạn chọn, chọn chi nhánh và nhập hai lần mật khẩu 24–128 ký tự. Mật khẩu không hiển thị, không lưu vào source/env và chỉ hash scrypt được gửi lên database. Lệnh không ghi đè username đã tồn tại. Chạy lại để tạo thêm admin cho chi nhánh khác.
 6. Khởi động lại app, mở `/admin` và đăng nhập bằng tài khoản vừa tạo.
 
-Với chi nhánh Tân Bình, chạy thêm [migration bổ sung chi nhánh](../supabase/migrations/20261123052544_add_tan_binh_branch.sql) sau các file trên. Migration mở rộng mã chi nhánh cho đặt bàn, tài khoản admin và giờ nhận bàn, đồng thời tạo bảy cấu hình giờ mặc định cho Tân Bình. Chạy lại không ghi đè giờ đã chỉnh của các chi nhánh.
-
-Để tạo master admin, chạy `npm run admin:create-master` trong terminal tương tác sau khi áp dụng migration master. Nhập username riêng và hai lần mật khẩu ẩn. Tài khoản có `is_master = true`; `branch_id` giữ giá trị Quận 7 làm lựa chọn ban đầu của biểu mẫu, không giới hạn quyền truy cập. Master xem tổng tất cả chi nhánh, lọc từng chi nhánh, tạo đặt bàn, cập nhật trạng thái và thử gửi email cho mọi chi nhánh. Không có tài khoản hay mật khẩu master mặc định.
+Để tạo master admin, chạy `npm run admin:create-master` trong terminal tương tác sau khi áp dụng migration master. Nhập username riêng và hai lần mật khẩu ẩn. Tài khoản có `is_master = true`; `branch_id` giữ giá trị Quận 7 làm lựa chọn ban đầu của biểu mẫu, không giới hạn quyền truy cập. Master xem tổng cả hai chi nhánh, lọc từng chi nhánh, tạo đặt bàn, cập nhật trạng thái và thử gửi email cho cả hai. Không có tài khoản hay mật khẩu master mặc định.
 
 Không đặt secret key trong biến có tiền tố `NEXT_PUBLIC_`, source code hoặc GitHub. App chỉ gửi secret key trong header `apikey` từ server, theo [hướng dẫn API key của Supabase](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys).
 

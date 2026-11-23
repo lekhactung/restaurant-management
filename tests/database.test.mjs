@@ -25,12 +25,7 @@ const { authenticateAdmin, getAdminAccess, getAdminBranch, startAdminSession, en
 const { hashAdminPassword, verifyAdminPassword } = await import("../lib/admin-password.ts");
 const { branches } = await import("../data/company.ts");
 const { bookingCalendarWeek, isBookingDate, lastBookingTime, maxGuests } = await import("../lib/booking.ts");
-const { tanBinhMenu, menuPages, menuImage } = await import("../data/menu.ts");
-const { changeLanguage } = await import("../app/language.ts");
-const { getI18n } = await import("../lib/locale.ts");
-const { createTranslator, formatDate, localeCookie, locales, messages, parseLocale } = await import("../lib/i18n.ts");
-const branchRecipients = { "quan-7": "quan7@example.com", "binh-tan": "binhtan@example.com", "tan-binh": "tanbinh@example.com" };
-const envNames = ["SUPABASE_URL", "SUPABASE_SECRET_KEY", "RESEND_API_KEY", "BOOKING_EMAIL_FROM", "BOOKING_EMAIL_QUAN_7", "BOOKING_EMAIL_BINH_TAN", "BOOKING_EMAIL_TAN_BINH"];
+const envNames = ["SUPABASE_URL", "SUPABASE_SECRET_KEY", "RESEND_API_KEY", "BOOKING_EMAIL_FROM", "BOOKING_EMAIL_QUAN_7", "BOOKING_EMAIL_BINH_TAN"];
 const savedEnv = Object.fromEntries(envNames.map((name) => [name, process.env[name]]));
 const testPassword = randomBytes(24).toString("base64url");
 const testToken = randomBytes(32).toString("base64url");
@@ -46,7 +41,6 @@ beforeEach(() => {
   process.env.BOOKING_EMAIL_FROM = "Restaurant <booking@example.com>";
   process.env.BOOKING_EMAIL_QUAN_7 = "quan7@example.com";
   process.env.BOOKING_EMAIL_BINH_TAN = "binhtan@example.com";
-  process.env.BOOKING_EMAIL_TAN_BINH = "tanbinh@example.com";
   const cookies = new Map();
   globalThis.restaurantTestCookies = { get: (key) => cookies.get(key), set: (key, value, options) => cookies.set(key, { value, options }) };
 });
@@ -67,55 +61,6 @@ function bookingForm(branchId = "quan-7") {
   })) form.set(key, value);
   return form;
 }
-
-test("language preferences persist across routes and reject unsupported values", async () => {
-  assert.equal((await getI18n()).locale, "vi");
-  for (const locale of locales) {
-    await changeLanguage(locale);
-    const stored = globalThis.restaurantTestCookies.get(localeCookie);
-    assert.equal(stored.value, locale);
-    assert.equal(stored.options.path, "/");
-    assert.equal(stored.options.maxAge, 365 * 24 * 60 * 60);
-    assert.equal((await getI18n()).locale, locale);
-  }
-  await assert.rejects(changeLanguage("zh-CN"), /Unsupported language/);
-  assert.equal(globalThis.restaurantTestCookies.get(localeCookie).value, "zh-TW");
-  globalThis.restaurantTestCookies.set(localeCookie, "unsupported");
-  assert.equal((await getI18n()).locale, "vi");
-  assert.equal(parseLocale(["en"]), "vi");
-});
-
-test("English and Traditional Chinese cover menu text and preserve all interpolation values", () => {
-  for (const text of [...menuPages, ...tanBinhMenu.flatMap(group => [group.name, ...group.items.flatMap(item => [item.name, item.description])])]) {
-    assert.ok(messages[text], `Missing menu translation: ${text}`);
-  }
-  const parameters = (text) => [...text.matchAll(/\{\w+\}/g)].map(match => match[0]).sort();
-  for (const [source, translations] of Object.entries(messages)) {
-    for (const text of translations) {
-      assert.ok(text.trim());
-      assert.deepEqual(parameters(text), parameters(source), `Translation lost a value: ${source}`);
-    }
-  }
-  assert.equal(createTranslator("en")("{count} người", { count: 12 }), "12 guests");
-  assert.equal(createTranslator("zh-TW")("{count} người", { count: 12 }), "12 位");
-  assert.equal(formatDate("2026-12-03", "en"), "03/12/2026");
-  assert.equal(formatDate("2026-12-03", "zh-TW"), "2026/12/03");
-});
-
-test("booking and admin validation use the selected language without calling storage", async (t) => {
-  const network = t.mock.method(globalThis, "fetch", () => { throw new Error("Unexpected request"); });
-  for (const locale of ["en", "zh-TW"]) {
-    await changeLanguage(locale);
-    const translate = createTranslator(locale);
-    const form = bookingForm();
-    form.set("guests", "0");
-    const result = await submitBooking({}, form);
-    assert.equal(result.error, translate("Vui lòng chọn từ 1–{max} khách và nhập ghi chú tối đa 500 ký tự.", { max: maxGuests }));
-    assert.equal((await createAdminBooking({}, form)).error, translate("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."));
-    assert.equal((await saveBookingHours({}, form)).error, translate("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại."));
-  }
-  assert.equal(network.mock.calls.length, 0);
-});
 
 // Exercise the real actions against isolated storage and mail HTTP boundaries.
 function mockBookingServices(t) {
@@ -250,7 +195,7 @@ test("website bookings notify exactly their selected branch using stored details
     assert.equal(stored.get(result.confirmation.reference).email_status, "sent");
     assert.equal(stored.get(result.confirmation.reference).source, "website");
     const email = emails.at(-1);
-    assert.deepEqual(email.body.to, [branchRecipients[branch.id]]);
+    assert.deepEqual(email.body.to, [branch.id === "quan-7" ? "quan7@example.com" : "binhtan@example.com"]);
     assert.equal(email.key, `booking/${result.confirmation.reference}`);
     for (const text of [branch.name, "Website", "Test Customer", "0909000000", "18:00", "Số khách: 2", "Ghế trẻ em"]) assert.ok(email.body.text.includes(text));
     assert.equal(email.body.html, undefined);
@@ -261,7 +206,6 @@ test("domain-free testing can route both branches to the same mailbox while pres
   process.env.BOOKING_EMAIL_FROM = "onboarding@resend.dev";
   process.env.BOOKING_EMAIL_QUAN_7 = "resend-account@example.com";
   process.env.BOOKING_EMAIL_BINH_TAN = "resend-account@example.com";
-  process.env.BOOKING_EMAIL_TAN_BINH = "resend-account@example.com";
   const { emails } = mockBookingServices(t);
   for (const branch of branches) {
     const form = bookingForm(branch.id);
@@ -273,7 +217,7 @@ test("domain-free testing can route both branches to the same mailbox while pres
     assert.ok(email.subject.includes(branch.name));
     assert.ok(email.text.includes(`Chi nhánh: ${branch.name}`));
   }
-  assert.equal(emails.length, branches.length);
+  assert.equal(emails.length, 2);
 });
 
 test("admin creates external bookings only for the authenticated branch", async (t) => {
@@ -322,12 +266,12 @@ test("master admins create bookings for either branch and mail follows the chose
     const result = await createAdminBooking({}, form);
     assert.equal(result.confirmation.branch.id, branch.id);
     assert.equal(stored.get(result.confirmation.reference).branch_id, branch.id);
-    assert.deepEqual(emails.at(-1).body.to, [branchRecipients[branch.id]]);
+    assert.deepEqual(emails.at(-1).body.to, [branch.id === "quan-7" ? "quan7@example.com" : "binhtan@example.com"]);
   }
   const invalid = bookingForm("all");
   invalid.set("source", "facebook");
   assert.ok((await createAdminBooking({}, invalid)).error);
-  assert.equal(stored.size, branches.length);
+  assert.equal(stored.size, 2);
 });
 
 test("master admins may retry another branch's email, still using that booking's recipient", async (t) => {
@@ -488,8 +432,8 @@ test("Friday through Sunday accept 18:00 and reject later arrivals in website an
       }
     }
   }
-  assert.equal(writes.length, 2 * branches.length * 3);
-  assert.equal(emails.length, 2 * branches.length * 3);
+  assert.equal(writes.length, 12);
+  assert.equal(emails.length, 12);
 });
 
 test("Monday through Thursday retain their final 20:30 slot", async (t) => {
@@ -562,54 +506,6 @@ test("unavailable hours fail without saving a booking or resetting the existing 
   service.hours.splice(0, service.hours.length);
   assert.ok((await submitBooking({}, bookingForm())).error);
   assert.equal(service.emails.length, 0);
-});
-
-test("Tân Bình has a separately editable, lower-priced sample menu", () => {
-  const branch = branches.find(row => row.id === "tan-binh");
-  assert.equal(branch.name, "Tân Bình");
-  assert.ok(branch.isPlaceholder);
-  assert.ok(branch.address && branch.hotline);
-  assert.equal(menuPages.length, 17);
-  assert.equal(menuImage(4), "/menu/04.webp");
-  const items = tanBinhMenu.flatMap(group => group.items);
-  assert.ok(items.length >= 10);
-  assert.ok(items.every(item => Number.isInteger(item.price) && item.price > 0));
-  // Reference prices from the existing menu pages 04, 07 and 12.
-  assert.ok(items.find(item => item.name === "Lẩu cay Tứ Xuyên").price < 159000);
-  assert.ok(items.find(item => item.name === "Lẩu Laksa").price < 159000);
-  assert.ok(items.find(item => item.name === "Lẩu Thái chua cay").price < 199000);
-  assert.ok(items.find(item => item.name === "Combo Tân Bình · 2 người").price < 369000);
-  assert.ok(items.find(item => item.name === "Sủi cảo bắp").price < 79000);
-});
-
-test("Tân Bình notification does not fall back to another branch's recipient", async (t) => {
-  const { emails, stored } = mockBookingServices(t);
-  t.mock.method(console, "error", () => {});
-  delete process.env.BOOKING_EMAIL_TAN_BINH;
-  const result = await submitBooking({}, bookingForm("tan-binh"));
-  assert.equal(result.confirmation.branch.id, "tan-binh");
-  assert.ok(result.warning);
-  assert.equal(stored.get(result.confirmation.reference).email_status, "failed");
-  assert.equal(emails.length, 0);
-});
-
-test("a Tân Bình branch admin receives only its assigned branch and may edit its hours", async (t) => {
-  const { hoursWrites } = mockBookingServices(t);
-  globalThis.restaurantTestCookies.set("lsm_admin", testToken);
-  const originalBranch = testAdmin.branch_id;
-  testAdmin.branch_id = "tan-binh";
-  try {
-    assert.equal((await getAdminBranch("quan-7")).id, "tan-binh");
-    assert.ok((await saveBookingHours({}, hoursForm("quan-7"))).error);
-    assert.ok((await saveBookingHours({}, hoursForm("tan-binh", "17:30"))).success);
-    const form = bookingForm("binh-tan");
-    form.set("time", "17:00");
-    form.set("source", "zalo");
-    assert.equal((await createAdminBooking({}, form)).confirmation.branch.id, "tan-binh");
-    assert.ok(hoursWrites[0].every(hour => hour.branch_id === "tan-binh"));
-  } finally {
-    testAdmin.branch_id = originalBranch;
-  }
 });
 
 test("dashboard queries scope both counts and filtered records to the signed-in branch", async (t) => {

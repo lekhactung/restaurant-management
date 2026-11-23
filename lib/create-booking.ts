@@ -3,10 +3,8 @@ import { getBranch, type Branch } from "@/data/company";
 import { isBookingDate, lastBookingTime, maxGuests, restaurantClock, timeSlots, type Booking, type BookingResult, type BookingSource } from "@/lib/booking";
 import { notifyBooking } from "@/lib/booking-email";
 import { databaseRequest, getBookingHours } from "@/lib/db";
-import { createTranslator, type Locale } from "@/lib/i18n";
 
-export async function createBooking(form: FormData, branch: Branch | undefined, source: BookingSource, locale: Locale = "vi"): Promise<BookingResult> {
-  const t = createTranslator(locale);
+export async function createBooking(form: FormData, branch: Branch | undefined, source: BookingSource): Promise<BookingResult> {
   const id = String(form.get("requestId") ?? "");
   const name = String(form.get("name") ?? "").trim();
   const phone = String(form.get("phone") ?? "").trim().replace(/[\s().-]/g, "");
@@ -17,17 +15,17 @@ export async function createBooking(form: FormData, branch: Branch | undefined, 
   const now = restaurantClock();
 
   if (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id)) {
-    return { error: t("Vui lòng tải lại trang rồi gửi yêu cầu.") };
+    return { error: "Vui lòng tải lại trang rồi gửi yêu cầu." };
   }
-  if (!branch) return { error: t("Vui lòng chọn chi nhánh đặt bàn.") };
+  if (!branch) return { error: "Vui lòng chọn chi nhánh đặt bàn." };
   if (name.length < 2 || name.length > 100 || !/^\+?\d{9,15}$/.test(phone)) {
-    return { error: t("Vui lòng kiểm tra lại họ tên và số điện thoại.") };
+    return { error: "Vui lòng kiểm tra lại họ tên và số điện thoại." };
   }
   if (!isBookingDate(date)) {
-    return { error: t("Vui lòng chọn ngày hợp lệ.") };
+    return { error: "Vui lòng chọn ngày hợp lệ." };
   }
   if (!Number.isInteger(guests) || guests < 1 || guests > maxGuests || notes.length > 500) {
-    return { error: t("Vui lòng chọn từ 1–{max} khách và nhập ghi chú tối đa 500 ký tự.", { max: maxGuests }) };
+    return { error: `Vui lòng chọn từ 1–${maxGuests} khách và nhập ghi chú tối đa 500 ký tự.` };
   }
 
   try {
@@ -40,12 +38,12 @@ export async function createBooking(form: FormData, branch: Branch | undefined, 
     let saved = await findBooking();
     if (!saved) {
       if (date < now.date || !timeSlots.includes(time) || (date === now.date && time <= now.time)) {
-        return { error: t("Vui lòng chọn ngày và khung giờ đặt bàn còn ở tương lai.") };
+        return { error: "Vui lòng chọn ngày và khung giờ đặt bàn còn ở tương lai." };
       }
       const cutoff = lastBookingTime(await getBookingHours(branch.id), branch.id, date);
-      if (!cutoff) return { error: t("Chưa tải được giờ nhận đặt bàn của chi nhánh. Vui lòng thử lại sau.") };
+      if (!cutoff) return { error: "Chưa tải được giờ nhận đặt bàn của chi nhánh. Vui lòng thử lại sau." };
       if (time > cutoff) {
-        return { error: t("Chi nhánh {branch} chỉ nhận đặt bàn đến {time} vào ngày đã chọn. Vui lòng chọn giờ sớm hơn.", { branch: branch.name, time: cutoff }) };
+        return { error: `Chi nhánh ${branch.name} chỉ nhận đặt bàn đến ${cutoff} vào ngày đã chọn. Vui lòng chọn giờ sớm hơn.` };
       }
       await databaseRequest("bookings", { on_conflict: "id" }, {
         method: "POST",
@@ -59,10 +57,10 @@ export async function createBooking(form: FormData, branch: Branch | undefined, 
     const sent = await notifyBooking(saved);
     return {
       confirmation: { reference: saved.id, branch: savedBranch },
-      ...(!sent && { warning: t("Đã lưu đặt bàn nhưng chưa gửi được email cho chi nhánh. Vui lòng thử gửi lại trong danh sách yêu cầu.") }),
+      ...(!sent && { warning: "Đã lưu đặt bàn nhưng chưa gửi được email cho chi nhánh. Vui lòng thử gửi lại trong danh sách yêu cầu." }),
     };
   } catch (error) {
     console.error("Booking storage error", error);
-    return { error: t("Chưa gửi được yêu cầu. Vui lòng thử lại sau.") };
+    return { error: "Chưa gửi được yêu cầu. Vui lòng thử lại sau." };
   }
 }

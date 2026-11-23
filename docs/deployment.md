@@ -47,7 +47,6 @@ Cần máy chủ Linux có Docker Engine và Compose. Dữ liệu được lưu 
    BOOKING_EMAIL_FROM=<dia-chi-gui-tren-domain-da-xac-minh>
    BOOKING_EMAIL_QUAN_7=<email-nhan-cua-quan-7>
    BOOKING_EMAIL_BINH_TAN=<email-nhan-cua-binh-tan>
-   BOOKING_EMAIL_TAN_BINH=<email-nhan-cua-tan-binh>
    APP_IMAGE=ghcr.io/lekhactung/restaurant-management:sha-<commit-sha>
    APP_PORT=3000
    ```

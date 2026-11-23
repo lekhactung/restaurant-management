@@ -48,4 +48,3 @@ next-env.d.ts
 /.rag/
 /tmp/
 /outputs/
-/supabase/.temp/

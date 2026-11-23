@@ -11,12 +11,11 @@ RESEND_API_KEY=<api-key-cua-ban>
 BOOKING_EMAIL_FROM=onboarding@resend.dev
 BOOKING_EMAIL_QUAN_7=email-dang-ky-resend@example.com
 BOOKING_EMAIL_BINH_TAN=email-dang-ky-resend@example.com
-BOOKING_EMAIL_TAN_BINH=email-dang-ky-resend@example.com
 ```
 
-Thay email nhận của cả ba chi nhánh bằng email đăng ký Resend. Khởi động lại app, tạo yêu cầu thử tại từng chi nhánh rồi kiểm tra hộp thư này. Tiêu đề và nội dung vẫn ghi rõ Quận 7, Bình Tân hoặc Tân Bình để phân biệt. Có thể dùng **Thử gửi email** cho yêu cầu đang báo lỗi. Cấu hình chỉ cho biết nơi gửi thử; ứng dụng không tự gửi email khi khởi động.
+Thay cả hai email nhận bằng email đăng ký Resend. Khởi động lại app, tạo yêu cầu thử tại từng chi nhánh rồi kiểm tra hộp thư này. Tiêu đề và nội dung vẫn ghi rõ Quận 7 hoặc Bình Tân để phân biệt. Có thể dùng **Thử gửi email** cho yêu cầu đang báo lỗi. Cấu hình chỉ cho biết nơi gửi thử; ứng dụng không tự gửi email khi khởi động.
 
-Khi cần gửi đến các email chi nhánh khác email đăng ký, xác minh domain rồi thay `BOOKING_EMAIL_FROM` và các email nhận theo phần dưới. Với hosting hoặc Docker, cập nhật các biến ở môi trường runtime tương ứng; `.env.local` chỉ cấu hình cho máy đang chạy dự án.
+Khi cần gửi đến các email chi nhánh khác email đăng ký, xác minh domain rồi thay `BOOKING_EMAIL_FROM` và hai email nhận theo phần dưới. Với hosting hoặc Docker, cập nhật các biến ở môi trường runtime tương ứng; `.env.local` chỉ cấu hình cho máy đang chạy dự án.
 
 ## Cấu hình
 
@@ -30,7 +29,6 @@ Khi cần gửi đến các email chi nhánh khác email đăng ký, xác minh d
    | `BOOKING_EMAIL_FROM` | Địa chỉ gửi thuộc domain đã xác minh; có thể dùng dạng `Tên nhà hàng <email@domain>` |
    | `BOOKING_EMAIL_QUAN_7` | Một địa chỉ email nhận đặt bàn của Quận 7 |
    | `BOOKING_EMAIL_BINH_TAN` | Một địa chỉ email nhận đặt bàn của Bình Tân |
-   | `BOOKING_EMAIL_TAN_BINH` | Một địa chỉ email nhận đặt bàn của Tân Bình |
 
 4. Khởi động lại app. Không dùng tiền tố `NEXT_PUBLIC_` hoặc commit key thật vào Git.
 
