@@ -21,6 +21,10 @@
 
 Với chi nhánh Tân Bình, chạy thêm [migration bổ sung chi nhánh](../supabase/migrations/20261123052544_add_tan_binh_branch.sql) sau các file trên. Migration mở rộng mã chi nhánh cho đặt bàn, tài khoản admin và giờ nhận bàn, đồng thời tạo bảy cấu hình giờ mặc định cho Tân Bình. Chạy lại không ghi đè giờ đã chỉnh của các chi nhánh.
 
+Sau đó chạy [migration phản hồi khách hàng](../supabase/migrations/20261124150608_customer_feedback.sql) để bật `/feedback` và `/admin/feedback`. Mã ticket lấy từ identity sequence trong database nên không trùng khi nhiều khách cùng gửi; số có thể không liên tiếp khi gửi lại hoặc rollback. Thời gian dùng bữa lưu bằng `timestamptz`, nhập và hiển thị theo giờ Việt Nam. Không cần cấu hình env mới.
+
+Chạy tiếp [migration tối ưu dashboard](../supabase/migrations/20261124154509_admin_dashboard_performance.sql) trước khi sử dụng phiên bản đã gộp truy vấn. RPC mới chỉ cho `service_role` gọi và sử dụng `SECURITY INVOKER`; server vẫn xác thực phiên, quyền master và chi nhánh trước khi yêu cầu dữ liệu. Migration chỉ thêm hàm đọc dữ liệu, không sửa dữ liệu đã lưu.
+
 Để tạo master admin, chạy `npm run admin:create-master` trong terminal tương tác sau khi áp dụng migration master. Nhập username riêng và hai lần mật khẩu ẩn. Tài khoản có `is_master = true`; `branch_id` giữ giá trị Quận 7 làm lựa chọn ban đầu của biểu mẫu, không giới hạn quyền truy cập. Master xem tổng tất cả chi nhánh, lọc từng chi nhánh, tạo đặt bàn, cập nhật trạng thái và thử gửi email cho mọi chi nhánh. Không có tài khoản hay mật khẩu master mặc định.
 
 Không đặt secret key trong biến có tiền tố `NEXT_PUBLIC_`, source code hoặc GitHub. App chỉ gửi secret key trong header `apikey` từ server, theo [hướng dẫn API key của Supabase](https://supabase.com/docs/guides/getting-started/migrating-to-new-api-keys).
@@ -31,7 +35,9 @@ Không đặt secret key trong biến có tiền tố `NEXT_PUBLIC_`, source cod
 - `public.admins`: username riêng, hash mật khẩu scrypt, chi nhánh, cờ `is_master` mặc định `false`, trạng thái hoạt động và phiên bản xác thực; không có tài khoản mẫu.
 - `public.admin_sessions`: hash của token ngẫu nhiên, thời hạn, ID admin và phiên bản xác thực; không lưu token cookie hoặc mật khẩu thô.
 - `public.branch_booking_hours`: giờ nhận đặt bàn cuối cùng của từng ngày trong tuần tại mỗi chi nhánh; Chủ nhật là 0, thứ Hai đến thứ Bảy là 1–6. Bật RLS và chỉ server có quyền đọc/ghi.
+- `public.feedback_tickets`: UUID chống trùng yêu cầu, mã ticket dạng số tự sinh, chi nhánh, thời gian dùng bữa, tên nhân viên tùy chọn, nội dung và thời điểm tiếp nhận. Trạng thái gồm `new`, `in_progress`, `resolved`. Chỉ server được đọc/tạo và cập nhật cột `status`; không cấp quyền xóa hoặc sửa nội dung khách. Server kiểm tra phiên đăng nhập và giới hạn chi nhánh khi đọc/cập nhật. Cập nhật dùng trạng thái cũ để tránh ghi đè khi hai admin thao tác đồng thời.
 - `public.booking_dashboard`: RPC trả thống kê và danh sách của một chi nhánh, có lọc ngày đặt bàn và trạng thái. Số đếm theo ngày được giữ nguyên khi chuyển trạng thái; danh sách trong ngày sắp xếp theo giờ khách đến. Trả một đối tượng JSON để không bị giới hạn mặc định số hàng của Data API cắt mất dữ liệu.
+- `public.admin_booking_dashboard`: tái sử dụng `booking_dashboard` và trả thêm `day_counts` của tuần Thứ Hai–Chủ nhật chứa ngày đang xem, cùng `hours` cho biểu mẫu. Tổng tuần gồm mọi trạng thái và có đủ ngày không có đặt bàn; không tải từng bản ghi để đếm trong ứng dụng. Chi nhánh lọc đặt bàn và chi nhánh tải giờ được truyền riêng để master vẫn có thể tạo đặt bàn ở mọi chi nhánh khi đang lọc danh sách.
 
 Các bảng bật RLS; `anon` và `authenticated` không có quyền đọc/ghi. Chỉ server với secret key truy cập dữ liệu. Server xác thực tài khoản trong `admins` và áp điều kiện chi nhánh từ DB khi đọc hoặc cập nhật đặt bàn. Không sử dụng Supabase Auth hoặc tài khoản cố định trong code.
 
