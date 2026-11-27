@@ -19,7 +19,10 @@ registerHooks({
   },
 });
 
-const { databaseRequest, getBookingDashboard, getBookingDayCounts, getBookingHours } = await import("../lib/db.ts");
+const { databaseRequest, getAdminBookingDashboard, getBookingHours, getFeedbackTickets } = await import("../lib/db.ts");
+const { submitFeedback } = await import("../app/(public)/feedback/actions.ts");
+const { updateFeedbackStatus } = await import("../app/admin/feedback/actions.ts");
+const { feedbackReference } = await import("../lib/feedback.ts");
 const { submitBooking } = await import("../app/(public)/booking/actions.ts");
 const { createAdminBooking, retryBookingEmail, reviewBooking, saveBookingHours } = await import("../app/admin/actions.ts");
 const { authenticateAdmin, getAdminAccess, getAdminBranch, startAdminSession, endAdminSession } = await import("../lib/admin-session.ts");
@@ -617,64 +620,30 @@ test("a Tân Bình branch admin receives only its assigned branch and may edit i
   }
 });
 
-test("dashboard queries scope both counts and filtered records to the signed-in branch", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url, options) => {
-    assert.equal(url.pathname, "/rest/v1/rpc/booking_dashboard");
-    assert.deepEqual(JSON.parse(options.body), { p_branch_id: "binh-tan", p_status: "pending", p_date: null });
-    return Response.json({ counts: { pending: 0, confirmed: 0, declined: 0 }, bookings: [] });
+test("the admin dashboard loads bookings, all calendar totals and scoped hours in one uncached request", async (t) => {
+  const result = { counts: { pending: 2, confirmed: 0, declined: 0 }, bookings: [], day_counts: { "2026-11-23": 0, "2026-11-24": 3, "2026-11-25": 1501 }, hours: [] };
+  const network = t.mock.method(globalThis, "fetch", async (url, options) => {
+    assert.equal(url.pathname, "/rest/v1/rpc/admin_booking_dashboard");
+    assert.deepEqual(JSON.parse(options.body), { p_branch_id: "binh-tan", p_status: "pending", p_date: "2026-11-23", p_hours_branch_id: "binh-tan" });
+    assert.equal(options.method, "POST");
+    assert.equal(options.cache, "no-store");
+    return Response.json(result);
   });
-  assert.equal((await getBookingDashboard("binh-tan", "pending")).bookings.length, 0);
+  assert.deepEqual(await getAdminBookingDashboard("binh-tan", "pending", "2026-11-23", "binh-tan"), result);
+  assert.equal(network.mock.callCount(), 1);
 });
 
-test("dashboard sends the selected booking date together with branch and status filters", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url, options) => {
-    assert.equal(url.pathname, "/rest/v1/rpc/booking_dashboard");
-    assert.deepEqual(JSON.parse(options.body), { p_branch_id: "quan-7", p_status: "confirmed", p_date: "2026-11-23" });
-    return Response.json({ counts: { pending: 0, confirmed: 0, declined: 0 }, bookings: [] });
-  });
-  await getBookingDashboard("quan-7", "confirmed", "2026-11-23");
+test("master dashboard filters bookings independently from the hours needed to create at any branch", async (t) => {
+  const network = t.mock.method(globalThis, "fetch", async () => Response.json({ counts: {}, bookings: [], day_counts: {}, hours: [] }));
+  await getAdminBookingDashboard(null, "", "2026-11-23", null);
+  assert.deepEqual(JSON.parse(network.mock.calls[0].arguments[1].body), { p_branch_id: null, p_status: null, p_date: "2026-11-23", p_hours_branch_id: null });
+  await getAdminBookingDashboard("tan-binh", "confirmed", "2026-11-24", null);
+  assert.deepEqual(JSON.parse(network.mock.calls[1].arguments[1].body), { p_branch_id: "tan-binh", p_status: "confirmed", p_date: "2026-11-24", p_hours_branch_id: null });
 });
 
-test("the master dashboard can request totals and records across both branches", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url, options) => {
-    assert.deepEqual(JSON.parse(options.body), { p_branch_id: null, p_status: null, p_date: null });
-    return Response.json({ counts: { pending: 2, confirmed: 0, declined: 0 }, bookings: [] });
-  });
-  assert.equal((await getBookingDashboard(null, "")).counts.pending, 2);
-});
-
-test("calendar counts stay within the selected branch and date, including empty and busy days", async (t) => {
-  const counts = { "2026-11-23": 0, "2026-11-24": 3, "2026-11-25": 1501 };
-  const fetch = t.mock.method(globalThis, "fetch", async (url, options) => {
-    assert.equal(url.pathname, "/rest/v1/bookings");
-    assert.equal(url.searchParams.get("branch_id"), "eq.quan-7");
-    assert.equal(url.searchParams.get("select"), "id");
-    assert.equal(url.searchParams.has("status"), false);
-    assert.equal(options.method, "HEAD");
-    assert.equal(options.headers.get("Prefer"), "count=exact");
-    const date = url.searchParams.get("date").slice(3);
-    assert.ok(Object.hasOwn(counts, date));
-    return new Response(null, { headers: { "Content-Range": `*/${counts[date]}` } });
-  });
-  assert.deepEqual(await getBookingDayCounts("quan-7", Object.keys(counts)), counts);
-  assert.equal(fetch.mock.callCount(), 3);
-});
-
-test("master calendar counts may include both branches without returning booking details", async (t) => {
-  t.mock.method(globalThis, "fetch", async (url, options) => {
-    assert.equal(url.searchParams.has("branch_id"), false);
-    assert.equal(url.searchParams.get("date"), "eq.2026-11-23");
-    assert.equal(options.method, "HEAD");
-    return new Response(null, { headers: { "Content-Range": "0-999/1234" } });
-  });
-  assert.deepEqual(await getBookingDayCounts(null, ["2026-11-23"]), { "2026-11-23": 1234 });
-});
-
-test("missing calendar totals and failed requests must not appear as zero bookings", async (t) => {
-  const fetch = t.mock.method(globalThis, "fetch", async () => new Response(null, { headers: { "Content-Range": "*/*" } }));
-  await assert.rejects(getBookingDayCounts("quan-7", ["2026-11-23"]), /missing an exact total/);
-  fetch.mock.mockImplementation(async () => new Response(null, { status: 503 }));
-  await assert.rejects(getBookingDayCounts("quan-7", ["2026-11-23"]), /HTTP 503/);
+test("failed dashboard reads do not become empty calendars", async (t) => {
+  t.mock.method(globalThis, "fetch", async () => new Response(null, { status: 503 }));
+  await assert.rejects(getAdminBookingDashboard("quan-7", "", "2026-11-23", "quan-7"), /HTTP 503/);
 });
 
 test("booking dates accept calendar dates and reject malformed or repeated query parameters", () => {
@@ -863,4 +832,171 @@ test("logout deletes the token hash and clears the cookie", async (t) => {
   });
   await endAdminSession();
   assert.equal(globalThis.restaurantTestCookies.get("lsm_admin").value, "");
+});
+
+function feedbackForm() {
+  const form = new FormData();
+  for (const [key, value] of Object.entries({ requestId: randomUUID(), branchId: "tan-binh", diningAt: "2026-01-02T18:30", staffName: "", content: "  Món ăn ngon, phục vụ tốt.  " })) form.set(key, value);
+  return form;
+}
+
+function mockFeedbackStorage(t) {
+  const service = { rows: new Map(), writes: [], fail: false };
+  t.mock.method(globalThis, "fetch", async (input, options) => {
+    const url = new URL(input);
+    if (url.pathname.endsWith("admin_sessions")) return Response.json([activeSession()]);
+    assert.equal(url.pathname, "/rest/v1/feedback_tickets");
+    assert.equal(options.headers.get("apikey"), process.env.SUPABASE_SECRET_KEY);
+    if (service.fail) return new Response(null, { status: 503 });
+    if (options.method === "POST") {
+      assert.equal(url.searchParams.get("on_conflict"), "id");
+      assert.equal(url.searchParams.get("select"), "ticket_number");
+      assert.match(options.headers.get("Prefer"), /resolution=ignore-duplicates,return=representation/);
+      const data = JSON.parse(options.body);
+      service.writes.push(data);
+      if (service.rows.has(data.id)) return Response.json([]);
+      const row = { ...data, ticket_number: service.rows.size + 1, status: "new", created_at: new Date().toISOString() };
+      service.rows.set(row.id, row);
+      return Response.json([{ ticket_number: row.ticket_number }]);
+    }
+    let rows = [...service.rows.values()].filter(row => ["id", "branch_id", "status"].every(key => !url.searchParams.has(key) || url.searchParams.get(key) === `eq.${row[key]}`));
+    if (options.method === "PATCH") {
+      assert.equal(url.searchParams.get("select"), "id");
+      assert.equal(options.headers.get("Prefer"), "return=representation");
+      const patch = JSON.parse(options.body);
+      assert.deepEqual(Object.keys(patch), ["status"]);
+      rows.forEach(row => { row.status = patch.status; });
+      return Response.json(rows.map(row => ({ id: row.id })));
+    }
+    if (url.searchParams.get("select") === "ticket_number") return Response.json(rows.map(row => ({ ticket_number: row.ticket_number })));
+    rows.sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id));
+    const offset = Number(url.searchParams.get("offset") ?? 0);
+    return Response.json(rows.slice(offset, offset + Number(url.searchParams.get("limit"))));
+  });
+  return service;
+}
+
+test("feedback saves Vietnam dining time, optional staff and an immutable ticket across retries", async (t) => {
+  const service = mockFeedbackStorage(t);
+  const form = feedbackForm();
+  form.set("status", "resolved");
+  form.set("ticket_number", "999");
+  assert.deepEqual(await submitFeedback({}, form), { ticketNumber: 1 });
+  const saved = service.rows.get(form.get("requestId"));
+  assert.equal(saved.status, "new");
+  assert.equal(saved.content, "Món ăn ngon, phục vụ tốt.");
+  assert.equal(saved.staff_name, "");
+  assert.equal(new Date(saved.dining_at).toISOString(), "2026-01-02T11:30:00.000Z");
+  form.set("content", "Do not overwrite");
+  assert.deepEqual(await submitFeedback({}, form), { ticketNumber: 1 });
+  assert.equal(service.rows.size, 1);
+  assert.equal(saved.content, "Món ăn ngon, phục vụ tốt.");
+  assert.equal(feedbackReference(saved.ticket_number), "FB-000001");
+  assert.equal(feedbackReference(1234567), "FB-1234567");
+  const second = feedbackForm();
+  second.set("staffName", "  Nhân viên A  ");
+  assert.deepEqual(await submitFeedback({}, second), { ticketNumber: 2 });
+  assert.equal(service.rows.get(second.get("requestId")).staff_name, "Nhân viên A");
+});
+
+test("feedback rejects invalid, blank, oversized and future input before storage, with localized errors", async (t) => {
+  const network = t.mock.method(globalThis, "fetch", () => assert.fail("Invalid feedback must not reach storage"));
+  for (const locale of locales) {
+    await changeLanguage(locale);
+    for (const [key, value, message] of [
+      ["requestId", "bad-id", "Vui lòng tải lại trang rồi gửi yêu cầu."],
+      ["branchId", "unknown", "Vui lòng chọn chi nhánh dùng bữa."],
+      ["diningAt", "2026-02-30T18:30", "Vui lòng chọn thời gian dùng bữa hợp lệ, không ở tương lai."],
+      ["diningAt", "2026-01-02T24:00", "Vui lòng chọn thời gian dùng bữa hợp lệ, không ở tương lai."],
+      ["diningAt", "2026-01-02T18:30Z", "Vui lòng chọn thời gian dùng bữa hợp lệ, không ở tương lai."],
+      ["diningAt", "9999-12-31T18:30", "Vui lòng chọn thời gian dùng bữa hợp lệ, không ở tương lai."],
+      ["staffName", "a".repeat(101), "Tên nhân viên tối đa 100 ký tự."],
+      ["content", " \n ", "Vui lòng nhập nội dung từ 1 đến 5.000 ký tự."],
+      ["content", "a".repeat(5001), "Vui lòng nhập nội dung từ 1 đến 5.000 ký tự."],
+    ]) {
+      const form = feedbackForm();
+      form.set(key, value);
+      assert.deepEqual(await submitFeedback({}, form), { error: createTranslator(locale)(message) });
+    }
+  }
+  assert.equal(network.mock.calls.length, 0);
+});
+
+test("feedback storage failures never report successful submission", async (t) => {
+  const service = mockFeedbackStorage(t);
+  service.fail = true;
+  t.mock.method(console, "error", () => {});
+  const result = await submitFeedback({}, feedbackForm());
+  assert.ok(result.error);
+  assert.equal(result.ticketNumber, undefined);
+  assert.equal(service.rows.size, 0);
+});
+
+test("feedback updates require authentication and branch admins cannot forge access", async (t) => {
+  const service = mockFeedbackStorage(t);
+  const own = feedbackForm();
+  own.set("branchId", testAdmin.branch_id);
+  await submitFeedback({}, own);
+  const other = feedbackForm();
+  await submitFeedback({}, other);
+  const patch = new FormData();
+  patch.set("id", own.get("requestId"));
+  patch.set("previousStatus", "new");
+  patch.set("status", "in_progress");
+  assert.ok((await updateFeedbackStatus({}, patch)).error);
+  assert.equal(service.rows.get(own.get("requestId")).status, "new");
+  globalThis.restaurantTestCookies.set("lsm_admin", testToken);
+  patch.set("branchId", "tan-binh");
+  patch.set("isMaster", "true");
+  patch.set("id", other.get("requestId"));
+  assert.ok((await updateFeedbackStatus({}, patch)).error);
+  assert.equal(service.rows.get(other.get("requestId")).status, "new");
+  patch.set("id", own.get("requestId"));
+  assert.ok((await updateFeedbackStatus({}, patch)).success);
+  assert.equal(service.rows.get(own.get("requestId")).status, "in_progress");
+  assert.ok((await updateFeedbackStatus({}, patch)).error, "A stale status must not overwrite another update");
+  patch.set("previousStatus", "in_progress");
+  patch.set("status", "unknown");
+  assert.ok((await updateFeedbackStatus({}, patch)).error);
+  service.fail = true;
+  patch.set("status", "resolved");
+  assert.ok((await updateFeedbackStatus({}, patch)).error);
+});
+
+test("master admins may resolve and reopen tickets at any branch", async (t) => {
+  const service = mockFeedbackStorage(t);
+  const form = feedbackForm();
+  await submitFeedback({}, form);
+  globalThis.restaurantTestCookies.set("lsm_admin", testToken);
+  testAdmin.is_master = true;
+  const patch = new FormData();
+  patch.set("id", form.get("requestId"));
+  patch.set("previousStatus", "new");
+  patch.set("status", "resolved");
+  assert.ok((await updateFeedbackStatus({}, patch)).success);
+  patch.set("previousStatus", "resolved");
+  patch.set("status", "new");
+  assert.ok((await updateFeedbackStatus({}, patch)).success);
+  assert.equal(service.rows.get(form.get("requestId")).status, "new");
+});
+
+test("feedback lists keep branch and status filters across pages without truncating tickets", async (t) => {
+  const service = mockFeedbackStorage(t);
+  for (let index = 0; index < 28; index++) {
+    const form = feedbackForm();
+    if (index === 27) form.set("branchId", "quan-7");
+    await submitFeedback({}, form);
+  }
+  const first = await getFeedbackTickets("tan-binh", "new", 1);
+  const second = await getFeedbackTickets("tan-binh", "new", 2);
+  assert.equal(first.tickets.length, 25);
+  assert.equal(first.hasNext, true);
+  assert.equal(second.tickets.length, 2);
+  assert.equal(second.hasNext, false);
+  assert.equal(new Set([...first.tickets, ...second.tickets].map(row => row.id)).size, 27);
+  assert.ok(first.tickets.every(row => row.branch_id === "tan-binh"));
+  assert.equal((await getFeedbackTickets("quan-7", "", 1)).tickets.length, 1);
+  assert.equal((await getFeedbackTickets(null, "resolved", 1)).tickets.length, 0);
+  assert.equal((await getFeedbackTickets(null, "", 2)).tickets.length, 3);
+  assert.equal(service.rows.size, 28);
 });
