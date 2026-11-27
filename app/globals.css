@@ -138,6 +138,7 @@ html:lang(zh-TW) { --font-sans: "Microsoft JhengHei", "PingFang TC", "Noto Sans 
 .page-banner h1 { font-size: clamp(2.35rem, 5vw, 3.85rem); }
 .page-banner h1 + p { color: #fff3e6; margin-top: .9rem; max-width: 40rem; font-size: .95rem; line-height: 1.65; }
 .loading-text { padding-block: 48px; color: var(--color-muted); }
+.page-loading { display: grid; min-height: 100dvh; place-items: center; padding: 24px; color: var(--color-muted); text-align: center; }
 
 .menu-section { padding-block: 36px 60px; }
 .menu-filters { margin-bottom: 22px; }
@@ -237,6 +238,14 @@ textarea.field-input { resize: vertical; }
 .status-tag { padding: 5px 10px; font-size: .75rem; font-weight: 600; background: #f6ebd3; color: #6c471a; }
 .status-tag.confirmed { background: #e2eee0; color: #274b2d; }
 .status-tag.declined { background: #f4e0da; color: #861a19; }
+.status-tag.in_progress { background: #e2eaf6; color: #204775; }
+.status-tag.resolved { background: #e2eee0; color: #274b2d; }
+.feedback-content { color: var(--color-ink); font-size: 1rem; }
+.feedback-status-form { display: grid; gap: 12px; width: 100%; }
+.feedback-status-form .button-row { align-items: end; }
+.feedback-pagination { margin-top: 24px; }
+.feedback-grid .field-label { font-size: .875rem; }
+.feedback-grid .field-hint { display: block; font-weight: 400; letter-spacing: normal; text-transform: none; }
 .request-details { display: flex; flex-wrap: wrap; gap: 12px 32px; margin-top: 16px; font-size: .92rem; }
 .request-details dt { color: var(--color-muted); font-size: .76rem; }
 .request-details a { text-decoration: underline; text-underline-offset: 3px; }
