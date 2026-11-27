@@ -41,7 +41,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Keep the static root shell; apply the saved language before the first paint. */}
         <script dangerouslySetInnerHTML={{ __html: `(function(){var m=document.cookie.match(/(?:^|;\\s*)lsm-language=([^;]*)/);var l=m&&m[1];document.documentElement.lang=l==='en'||l==='zh-TW'?l:'vi'})()` }} />
       </head>
-      <body><Suspense fallback={<p className="site-wrap loading-text" role="status">Đang tải… / Loading… / 載入中…</p>}>
+      <body><Suspense fallback={<p className="page-loading" role="status">Đang tải… / Loading… / 載入中…</p>}>
         <LocalizedApp>{children}</LocalizedApp>
       </Suspense></body>
     </html>
