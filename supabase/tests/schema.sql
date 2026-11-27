@@ -9,9 +9,17 @@ begin
   assert not has_table_privilege('authenticated', 'public.admins', 'SELECT'), 'Password hashes must be server-only';
   assert not has_function_privilege('anon', 'public.booking_dashboard(text,text,date)', 'EXECUTE'), 'Dashboard must be server-only';
   assert not has_function_privilege('authenticated', 'public.booking_dashboard(text,text,date)', 'EXECUTE'), 'Daily dashboard must be server-only';
+  assert not has_function_privilege('anon', 'public.admin_booking_dashboard(text,text,date,text)', 'EXECUTE'), 'Combined admin dashboard must be server-only';
+  assert not has_function_privilege('authenticated', 'public.admin_booking_dashboard(text,text,date,text)', 'EXECUTE'), 'Combined dashboard cannot be called by public clients';
   assert (select relrowsecurity from pg_class where oid = 'public.branch_booking_hours'::regclass), 'Booking hours must enable RLS';
   assert not has_table_privilege('anon', 'public.branch_booking_hours', 'SELECT'), 'Booking hours must be read through the server';
   assert not has_table_privilege('authenticated', 'public.branch_booking_hours', 'UPDATE'), 'Clients cannot edit booking hours directly';
+  assert (select relrowsecurity from pg_class where oid = 'public.feedback_tickets'::regclass), 'Feedback must enable RLS';
+  assert not has_table_privilege('anon', 'public.feedback_tickets', 'SELECT'), 'Anonymous users cannot read feedback directly';
+  assert not has_table_privilege('authenticated', 'public.feedback_tickets', 'INSERT'), 'Feedback creation must go through server validation';
+  assert not has_table_privilege('service_role', 'public.feedback_tickets', 'DELETE'), 'Feedback must not be deleted by the application';
+  assert has_column_privilege('service_role', 'public.feedback_tickets', 'status', 'UPDATE'), 'Server must be able to update feedback status';
+  assert not has_column_privilege('service_role', 'public.feedback_tickets', 'content', 'UPDATE'), 'Customer feedback content must remain unchanged';
 end;
 $$;
 
@@ -173,6 +181,74 @@ begin
     raise exception 'Unknown branch constraint was not enforced';
   exception when check_violation then null;
   end;
+end;
+$$;
+
+do $$
+declare first_id uuid := gen_random_uuid(); second_id uuid := gen_random_uuid(); first_number bigint; second_number bigint;
+begin
+  insert into public.feedback_tickets (id, branch_id, dining_at, content)
+  values (first_id, 'quan-7', now() - interval '1 day', 'Feedback test') returning ticket_number into first_number;
+  insert into public.feedback_tickets (id, branch_id, dining_at, staff_name, content)
+  values (second_id, 'tan-binh', now() - interval '1 day', 'Staff test', 'Second feedback') returning ticket_number into second_number;
+  assert first_number <> second_number, 'Ticket numbers must be unique across branches';
+  assert (select status = 'new' and staff_name = '' from public.feedback_tickets where id = first_id), 'New feedback needs default status and optional staff';
+  insert into public.feedback_tickets (id, branch_id, dining_at, content)
+  values (first_id, 'quan-7', now() - interval '1 day', 'Replacement') on conflict (id) do nothing;
+  assert (select content = 'Feedback test' and ticket_number = first_number from public.feedback_tickets where id = first_id), 'Retry must preserve the original ticket';
+  update public.feedback_tickets set status = 'resolved' where id = first_id and branch_id = 'tan-binh';
+  assert (select status = 'new' from public.feedback_tickets where id = first_id), 'Branch filter must prevent cross-branch updates';
+  update public.feedback_tickets set status = 'in_progress' where id = first_id and branch_id = 'quan-7' and status = 'new';
+  update public.feedback_tickets set status = 'resolved' where id = first_id and status = 'new';
+  assert (select status = 'in_progress' from public.feedback_tickets where id = first_id), 'Stale status must not overwrite an update';
+  update public.feedback_tickets set status = 'resolved' where id = first_id and status = 'in_progress';
+  assert (select status = 'resolved' from public.feedback_tickets where id = first_id), 'Server must be able to resolve a ticket';
+  begin
+    update public.feedback_tickets set status = 'unknown' where id = first_id;
+    raise exception 'Feedback status constraint was not enforced';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.feedback_tickets set content = 'Edited' where id = first_id;
+    raise exception 'Feedback content update permission was not enforced';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.feedback_tickets (id, branch_id, dining_at, content) values (gen_random_uuid(), 'quan-7', now() + interval '1 day', 'Future dining');
+    raise exception 'Future dining constraint was not enforced';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.feedback_tickets (id, branch_id, dining_at, content) values (gen_random_uuid(), 'quan-7', now(), '   ');
+    raise exception 'Empty feedback constraint was not enforced';
+  exception when check_violation then null;
+  end;
+  begin
+    insert into public.feedback_tickets (id, branch_id, dining_at, content) values (gen_random_uuid(), 'unknown', now(), 'Unknown branch');
+    raise exception 'Feedback branch constraint was not enforced';
+  exception when check_violation then null;
+  end;
+end;
+$$;
+
+do $$
+declare dashboard jsonb; day_count record;
+begin
+  dashboard := public.admin_booking_dashboard('quan-7', 'confirmed', current_date + 1, 'quan-7');
+  assert dashboard - 'day_counts' - 'hours' = public.booking_dashboard('quan-7', 'confirmed', current_date + 1), 'Combined response must preserve existing daily bookings and counts';
+  assert (select count(*) from jsonb_object_keys(dashboard -> 'day_counts')) = 7, 'Calendar must include all seven days including empty days';
+  for day_count in select key::date as date, value::bigint as total from jsonb_each_text(dashboard -> 'day_counts') loop
+    assert day_count.total = (select count(*) from public.bookings where branch_id = 'quan-7' and date = day_count.date), 'Calendar totals must be exact and ignore the status filter';
+  end loop;
+  assert (dashboard -> 'day_counts' ->> (current_date + 1)::text)::bigint > 1000, 'Weekly totals must not be truncated by the Data API row limit';
+  assert jsonb_array_length(dashboard -> 'hours') = 7, 'Branch admins need only their seven daily hours';
+  assert not exists (select 1 from jsonb_array_elements(dashboard -> 'hours') h where h ->> 'branch_id' <> 'quan-7'), 'Hours leaked another branch';
+  dashboard := public.admin_booking_dashboard(null, null, current_date + 1, null);
+  assert jsonb_array_length(dashboard -> 'hours') = 21, 'Master admin must retain all branch hours';
+  assert (dashboard -> 'day_counts' ->> (current_date + 1)::text)::bigint = (select count(*) from public.bookings where date = current_date + 1), 'Master weekly totals must include every branch';
+  dashboard := public.admin_booking_dashboard('tan-binh', null, '2027-01-03', null);
+  assert dashboard -> 'day_counts' ? '2026-12-28' and dashboard -> 'day_counts' ? '2027-01-03' and not (dashboard -> 'day_counts' ? '2027-01-04'), 'Week must run Monday to Sunday across a year boundary';
+  assert jsonb_array_length(dashboard -> 'hours') = 21, 'Filtering master bookings must not restrict creation at other branches';
 end;
 $$;
 
