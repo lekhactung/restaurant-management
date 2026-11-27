@@ -12,7 +12,7 @@ import { getAdminAccess } from "@/lib/admin-session";
 import { branches, getBranch } from "@/data/company";
 import { bookingCalendarWeek, bookingSources, bookingStatuses, isBookingDate, restaurantClock, type Booking, type BookingStatus } from "@/lib/booking";
 import { formatDate, intlLocales } from "@/lib/i18n";
-import { getBookingDashboard, getBookingDayCounts, getBookingHours } from "@/lib/db";
+import { getAdminBookingDashboard } from "@/lib/db";
 import { reviewBooking } from "./actions";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -42,11 +42,9 @@ async function AdminContent({ searchParams }: AdminProps) {
   const today = restaurantClock().date;
   const selectedDate = isBookingDate(date) ? date : today;
   const week = bookingCalendarWeek(selectedDate);
-  const [{ counts, bookings }, dayCounts, hours] = await Promise.all([
-    getBookingDashboard(branch?.id ?? null, active as BookingStatus | "", selectedDate),
-    getBookingDayCounts(branch?.id ?? null, week.days),
-    getBookingHours(access.isMaster ? undefined : access.branch.id),
-  ]);
+  const { counts, bookings, day_counts: dayCounts, hours } = await getAdminBookingDashboard(
+    branch?.id ?? null, active as BookingStatus | "", selectedDate, access.isMaster ? null : access.branch.id,
+  );
   const total = Object.values(counts).reduce((sum, count) => sum + count, 0);
 
   return (
