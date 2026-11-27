@@ -10,7 +10,9 @@
 | `/`        | Giới thiệu nhà hàng và menu nổi bật                            |
 | `/menu`    | Chọn menu theo chi nhánh; menu Tân Bình có món và giá riêng    |
 | `/booking` | Chọn chi nhánh và gửi yêu cầu đặt bàn                          |
+| `/feedback` | Gửi phản ánh, đánh giá hoặc góp ý sau bữa ăn                  |
 | `/admin`   | Truy cập trực tiếp để đăng nhập và xử lý yêu cầu của chi nhánh |
+| `/admin/feedback` | Xem mã ticket, lọc và cập nhật trạng thái phản hồi       |
 | `/admin/settings` | Chỉnh giờ nhận đặt bàn cuối cùng theo từng ngày của chi nhánh |
 
 Bộ chọn **Tiếng Việt / English / 繁體中文** trên header trang khách và admin đổi ngôn ngữ hiển thị, mặc định tiếng Việt. Lựa chọn lưu trong cookie `lsm-language` trong một năm, dùng chung giữa các trang; chuyển ngôn ngữ giữ dữ liệu biểu mẫu đang nhập. Bản dịch giao diện, thông báo và tên trang menu nằm trong `lib/i18n.ts`; ngày và giá tiền định dạng theo ngôn ngữ, đơn vị tiền vẫn là VND. Tên chi nhánh, địa chỉ, dữ liệu khách nhập và email vận hành giữ nguyên. Menu dạng ảnh giữ chữ trong ảnh gốc; phần điều hướng và tên trang menu được dịch.
@@ -20,6 +22,8 @@ Nút **Hỏi đáp** ở góc dưới các trang khách mở khung hỗ trợ v�
 Admin chi nhánh chỉ đọc/ghi đặt bàn của chi nhánh được gán trong database. Master admin đọc/ghi đặt bàn của tất cả chi nhánh, xem chung hoặc lọc từng chi nhánh, tạo yêu cầu và cập nhật trạng thái. Chạy `npm run admin:create-master` để tạo tài khoản master với username riêng và mật khẩu nhập ẩn. Ứng dụng không đọc username hoặc mật khẩu admin từ source code hay env.
 
 Yêu cầu mới có trạng thái **Chờ xác nhận**. Quản trị viên liên hệ khách theo số điện thoại trong yêu cầu và cập nhật trạng thái sau khi xử lý.
+
+Khách mở **Góp ý** trên thanh điều hướng để gửi phản hồi, gồm chi nhánh, thời gian dùng bữa (giờ Việt Nam), tên nhân viên phụ trách (không bắt buộc) và nội dung tối đa 5.000 ký tự. Không yêu cầu tên hoặc số điện thoại khách. Mỗi phản hồi được lưu với mã ticket tự sinh như `FB-000001` và trạng thái **Mới tiếp nhận**. Admin vào **Phản hồi khách hàng** để xem, lọc trạng thái và chuyển sang **Đang xử lý** hoặc **Đã xử lý**, hoặc mở lại ticket khi cần. Admin chi nhánh chỉ xem/sửa ticket của chi nhánh mình; master admin quản lý tất cả chi nhánh. Danh sách hiển thị 25 ticket mỗi trang, mới nhất trước. Chạy [migration phản hồi](supabase/migrations/20261124150608_customer_feedback.sql) trước khi sử dụng; không cần biến môi trường mới.
 
 Mặc định thứ Sáu, thứ Bảy và Chủ nhật nhận đặt bàn đến **18:00**, bao gồm đúng 18:00; thứ Hai đến thứ Năm đến 20:30. Admin mở **Giờ nhận đặt bàn** trên header để chỉnh giờ cuối theo từng ngày. Giờ được hiểu là giờ khách đến, theo múi giờ Việt Nam. Áp dụng cho cả website và admin nhập; yêu cầu đã lưu được giữ nguyên. Xem [cấu hình giờ nhận đặt bàn](docs/booking-hours.md).
 
@@ -44,5 +48,9 @@ File SQLite từ phiên bản cũ vẫn được giữ tại máy; không tự �
 Thực đơn hiển thị 17 ảnh trong `public/menu`. Khi thay thực đơn, cập nhật ảnh và tên trang tương ứng trong `data/menu.ts`. Địa chỉ các chi nhánh và khung giờ đặt bàn nằm trong `data/company.ts`.
 
 ## CI/CD
+
+Trang admin dùng [RPC gộp dashboard](supabase/migrations/20261124154509_admin_dashboard_performance.sql) để lấy đặt bàn trong ngày, tổng của bảy ngày và giờ nhận bàn trong một request sau khi kiểm tra phiên. Tổng cộng giảm từ 10 xuống 2 request Supabase mỗi lần tải `/admin`. Cả phiên và dữ liệu admin tiếp tục đọc mới, không cache giữa các request. Bộ ba tab admin tải trước phần khung giao diện và có trạng thái đang tải khi chuyển trang.
+
+File `vercel.json` đặt Vercel Functions ở Sydney (`syd1`), cùng vùng với Supabase hiện tại (`ap-southeast-2`), nhằm giảm độ trễ server–database. Cấu hình có hiệu lực sau deploy, không làm kết nối Supabase từ máy local nhanh hơn. Nếu chuyển database sang vùng khác, cập nhật vùng Vercel tương ứng. Đo ngày 24/11/2026 từ máy local, trung vị 5 lượt sau khi làm nóng kết nối: phần xác thực và lấy dữ liệu trang đặt bàn giảm từ 801 ms xuống 425 ms; đây là thời gian truy vấn, không phải toàn bộ thời gian hiển thị trang.
 
 GitHub Actions chạy lint, kiểm tra luồng dữ liệu, schema PostgreSQL và build/smoke test production trên pull request. Sau khi push `main` và kiểm tra thành công, pipeline phát hành Docker image lên GHCR. Xem [cấu hình và triển khai](docs/deployment.md).
