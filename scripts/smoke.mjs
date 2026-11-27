@@ -23,10 +23,10 @@ while (Date.now() < deadline) {
 }
 assert.ok(ready, `Production server did not become ready at ${baseUrl.origin}`);
 
-for (const path of ["/", "/menu", "/menu?branch=tan-binh", "/menu?branch=tan-binh&page=16", "/booking", "/booking?branch=tan-binh", "/admin", "/admin/settings", "/logo.svg", "/menu/01.webp", "/menu/tan-binh/01.webp", "/menu/tan-binh/16.webp", "/_next/image?url=%2Fhotpot.webp&w=640&q=75", "/_next/image?url=%2Fmenu%2Ftan-binh%2F08.webp&w=1080&q=75"]) {
+for (const path of ["/", "/menu", "/menu?branch=tan-binh", "/menu?branch=tan-binh&page=16", "/booking", "/booking?branch=tan-binh", "/feedback", "/feedback?branch=tan-binh", "/admin", "/admin/settings", "/admin/feedback", "/logo.svg", "/menu/01.webp", "/menu/tan-binh/01.webp", "/menu/tan-binh/16.webp", "/_next/image?url=%2Fhotpot.webp&w=640&q=75", "/_next/image?url=%2Fmenu%2Ftan-binh%2F08.webp&w=1080&q=75"]) {
   const response = await fetch(new URL(path, baseUrl), { signal: AbortSignal.timeout(30_000) });
   assert.equal(response.status, 200, `${path} must return HTTP 200`);
-  if (["/", "/menu", "/booking", "/admin", "/admin/settings"].includes(new URL(path, baseUrl).pathname)) {
+  if (["/", "/menu", "/booking", "/feedback", "/admin", "/admin/settings", "/admin/feedback"].includes(new URL(path, baseUrl).pathname)) {
     const html = await response.text();
     if (path.startsWith("/admin")) {
       assert.doesNotMatch(html, /id="customer-chat"/, "The customer chat must not appear in admin");
@@ -50,6 +50,12 @@ for (const path of ["/", "/menu", "/menu?branch=tan-binh", "/menu?branch=tan-bin
     }
     if (path === "/menu?branch=tan-binh&page=16") assert.ok(html.includes(encodeURIComponent("/menu/tan-binh/16.webp")), "The final PDF page must be reachable");
     if (path === "/booking?branch=tan-binh" && requireBookingForm) assert.match(html, /value="tan-binh" selected=""/, "The menu booking link must preselect Tân Bình");
+    if (path.startsWith("/feedback")) {
+      assert.match(html, /<input\b(?=[^>]*name="diningAt")(?=[^>]*\brequired)[^>]*>/, "Feedback must require the dining date and time");
+      assert.match(html, /<textarea\b(?=[^>]*name="content")(?=[^>]*\brequired)[^>]*>/, "Feedback must require a message");
+      assert.doesNotMatch(html, /<input\b(?=[^>]*name="staffName")(?=[^>]*\brequired)[^>]*>/, "The staff name must remain optional");
+      if (path.includes("branch=tan-binh")) assert.match(html, /value="tan-binh" selected=""/, "Feedback must preserve the selected branch");
+    }
   } else {
     const body = await response.arrayBuffer();
     assert.ok(body.byteLength > 0, `${path} must return a nonempty response`);
@@ -59,11 +65,11 @@ for (const path of ["/", "/menu", "/menu?branch=tan-binh", "/menu?branch=tan-bin
 
 // Exercise request-time localization, including reused URLs and invalid-cookie fallback.
 for (const [language, expected] of [
-  ["en", { home: "Taiwanese hotpot,", booking: "Request a table online", menu: "Tân Bình menu", admin: "Admin sign in", settings: "Booking hours" }],
-  ["zh-TW", { home: "台灣火鍋，", booking: "線上訂位", menu: "Tân Bình 菜單", admin: "管理員登入", settings: "訂位時間設定" }],
-  ["invalid", { home: "Lẩu Đài Loan,", booking: "Giữ bàn trực tuyến", menu: "Thực đơn Tân Bình", admin: "Đăng nhập quản trị", settings: "Giờ nhận đặt bàn" }],
+  ["en", { home: "Taiwanese hotpot,", booking: "Request a table online", menu: "Tân Bình menu", admin: "Admin sign in", settings: "Booking hours", feedback: "Complaints, reviews and suggestions" }],
+  ["zh-TW", { home: "台灣火鍋，", booking: "線上訂位", menu: "Tân Bình 菜單", admin: "管理員登入", settings: "訂位時間設定", feedback: "反映問題、評價與建議" }],
+  ["invalid", { home: "Lẩu Đài Loan,", booking: "Giữ bàn trực tuyến", menu: "Thực đơn Tân Bình", admin: "Đăng nhập quản trị", settings: "Giờ nhận đặt bàn", feedback: "Phản ánh, đánh giá và góp ý" }],
 ]) {
-  for (const [path, key] of [["/", "home"], ["/booking?branch=tan-binh", "booking"], ["/menu?branch=tan-binh", "menu"], ["/admin", "admin"], ["/admin/settings", "settings"]]) {
+  for (const [path, key] of [["/", "home"], ["/booking?branch=tan-binh", "booking"], ["/menu?branch=tan-binh", "menu"], ["/admin", "admin"], ["/admin/settings", "settings"], ["/feedback?branch=tan-binh", "feedback"], ["/admin/feedback", "admin"]]) {
     const response = await fetch(new URL(path, baseUrl), { headers: { Cookie: `lsm-language=${language}` }, signal: AbortSignal.timeout(30_000) });
     assert.equal(response.status, 200);
     const html = (await response.text()).replace(/<!--[\s\S]*?-->/g, "");
