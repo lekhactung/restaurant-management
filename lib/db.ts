@@ -1,8 +1,9 @@
 import "server-only";
 import type { Booking, BookingHour, BookingStatus } from "@/lib/booking";
 import type { BranchId } from "@/data/company";
+import type { FeedbackStatus, FeedbackTicket } from "@/lib/feedback";
 
-type DatabaseResource = "bookings" | "admins" | "admin_sessions" | "branch_booking_hours" | "rpc/booking_dashboard";
+type DatabaseResource = "bookings" | "admins" | "admin_sessions" | "branch_booking_hours" | "feedback_tickets" | "rpc/booking_dashboard" | "rpc/admin_booking_dashboard";
 
 export async function databaseRequest<T = void>(resource: DatabaseResource, query: Record<string, string> = {}, options: RequestInit = {}): Promise<T> {
   const projectUrl = process.env.SUPABASE_URL?.trim();
@@ -46,22 +47,26 @@ export function getBookingHours(branchId?: BranchId) {
   return databaseRequest<BookingHour[]>("branch_booking_hours", query);
 }
 
-export function getBookingDashboard(branchId: BranchId | null, status: BookingStatus | "", date = "") {
-  return databaseRequest<{ counts: Record<BookingStatus, number>; bookings: Booking[] }>("rpc/booking_dashboard", {}, {
-    method: "POST",
-    body: JSON.stringify({ p_branch_id: branchId, p_status: status || null, p_date: date || null }),
-  });
+export async function getFeedbackTickets(branchId: BranchId | null, status: FeedbackStatus | "", page: number) {
+  const pageSize = 25;
+  const query: Record<string, string> = {
+    select: "id,ticket_number,branch_id,dining_at,staff_name,content,status,created_at",
+    order: "created_at.desc,id.desc", limit: String(pageSize + 1), offset: String((page - 1) * pageSize),
+  };
+  if (branchId) query.branch_id = `eq.${branchId}`;
+  if (status) query.status = `eq.${status}`;
+  const tickets = await databaseRequest<FeedbackTicket[]>("feedback_tickets", query);
+  return { tickets: tickets.slice(0, pageSize), hasNext: tickets.length > pageSize };
 }
 
-export async function getBookingDayCounts(branchId: BranchId | null, dates: string[]) {
-  // ponytail: seven HEAD requests per week; group counts in the RPC if traffic grows.
-  const counts = await Promise.all(dates.map(async (date) => {
-    const query: Record<string, string> = { select: "id", date: `eq.${date}` };
-    if (branchId) query.branch_id = `eq.${branchId}`;
-    const count = await databaseRequest<number>("bookings", query, {
-      method: "HEAD", headers: { Prefer: "count=exact" },
-    });
-    return [date, count] as const;
-  }));
-  return Object.fromEntries(counts);
+export function getAdminBookingDashboard(branchId: BranchId | null, status: BookingStatus | "", date: string, hoursBranchId: BranchId | null) {
+  return databaseRequest<{
+    counts: Record<BookingStatus, number>;
+    bookings: Booking[];
+    day_counts: Record<string, number>;
+    hours: BookingHour[];
+  }>("rpc/admin_booking_dashboard", {}, {
+    method: "POST",
+    body: JSON.stringify({ p_branch_id: branchId, p_status: status || null, p_date: date, p_hours_branch_id: hoursBranchId }),
+  });
 }
