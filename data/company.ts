@@ -4,7 +4,7 @@ export const branches = [
   { id: "quan-7", name: "Quận 7", address: "1040 Nguyễn Văn Linh, Phường Tân Hưng, Thành Phố Hồ Chí Minh, Việt Nam", hotline: "0909090909", isPlaceholder: false },
   menuBranch,
   // Sample contact details; replace and clear isPlaceholder before announcing this location.
-  { id: "tan-binh", name: "Tân Bình", address: "88A Bạch Đằng, Tân Bình, TP. Hồ Chí Minh", hotline: "0900000000", isPlaceholder: true },
+  { id: "tan-binh", name: "Tân Bình", address: "2A Bế Văn Đàn, Phường Tân Bình, TP. Hồ Chí Minh", hotline: "0900000000", isPlaceholder: false },
 ] as const;
 
 export type Branch = (typeof branches)[number];
