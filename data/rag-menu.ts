@@ -31,7 +31,7 @@ export const ragMenuItems: RagMenuItem[] = [
     "group": "Combo",
     "priceVnd": 369000,
     "unit": "combo",
-    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, nấm hương, bắp mỹ, nấm bạch tuyết, đậu hủ ky cuộn, thanh cua, bò viên, đậu hủ phô mai, tôm, mực, gù bò, bắp hoa bò",
+    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, nấm hương, bắp Mỹ, nấm bạch tuyết, đậu hũ ky cuộn, thanh cua, bò viên, đậu hũ phô mai, tôm, mực, gù bò, bắp hoa bò",
     "source": "Menu Quận 7/Bình Tân · Excel Menu!G6,I6"
   },
   {
@@ -41,7 +41,7 @@ export const ragMenuItems: RagMenuItem[] = [
     "group": "Combo",
     "priceVnd": 699000,
     "unit": "combo",
-    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, nấm bào ngư, nấm đùi gà bắp mỹ, tần ô, cà chua, thanh cua, bò viên, đậu hủ phô mai, cá viên phô mai, tôm, mực, bào ngư, nghêu, gù bò, bắp hoa bò, ba chỉ bò, ba chỉ heo",
+    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, nấm bào ngư, nấm đùi gà, bắp Mỹ, tần ô, cà chua, thanh cua, bò viên, đậu hũ phô mai, cá viên phô mai, tôm, mực, bào ngư, nghêu, gù bò, bắp hoa bò, ba chỉ bò, ba chỉ heo",
     "source": "Menu Quận 7/Bình Tân · Excel Menu!G7,I7"
   },
   {
@@ -51,7 +51,7 @@ export const ragMenuItems: RagMenuItem[] = [
     "group": "Lẩu thanh đạm",
     "priceVnd": 129000,
     "unit": "lẩu",
-    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp mỹ, topping thả lẩu, thịt tự chọn",
+    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp Mỹ, topping thả lẩu, thịt tự chọn",
     "source": "Menu Quận 7/Bình Tân · Excel Menu!G8,I8"
   },
   {
@@ -61,7 +61,7 @@ export const ragMenuItems: RagMenuItem[] = [
     "group": "Lẩu thanh đạm",
     "priceVnd": 159000,
     "unit": "lẩu",
-    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp mỹ, topping thả lẩu, thịt tự chọn, táo đỏ, kỷ tử",
+    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp Mỹ, topping thả lẩu, thịt tự chọn, táo đỏ, kỷ tử",
     "source": "Menu Quận 7/Bình Tân · Excel Menu!G9,I9"
   },
   {
@@ -71,7 +71,7 @@ export const ragMenuItems: RagMenuItem[] = [
     "group": "Lẩu thanh đạm",
     "priceVnd": 129000,
     "unit": "lẩu",
-    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp mỹ, topping thả lẩu, thịt tự chọn",
+    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp Mỹ, topping thả lẩu, thịt tự chọn",
     "source": "Menu Quận 7/Bình Tân · Excel Menu!G10,I10"
   },
   {
@@ -81,7 +81,7 @@ export const ragMenuItems: RagMenuItem[] = [
     "group": "Lẩu thanh đạm",
     "priceVnd": 149000,
     "unit": "lẩu",
-    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp mỹ, topping thả lẩu, thịt tự chọn, nấm bào ngư, nấm đùi gà",
+    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp Mỹ, topping thả lẩu, thịt tự chọn, nấm bào ngư, nấm đùi gà",
     "source": "Menu Quận 7/Bình Tân · Excel Menu!G11,I11"
   },
   {
@@ -91,7 +91,7 @@ export const ragMenuItems: RagMenuItem[] = [
     "group": "Lẩu hít hà",
     "priceVnd": 159000,
     "unit": "lẩu",
-    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp mỹ, topping thả lẩu, thịt tự chọn, huyết vịt om",
+    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp Mỹ, topping thả lẩu, thịt tự chọn, huyết vịt om",
     "source": "Menu Quận 7/Bình Tân · Excel Menu!G12,I12"
   },
   {
@@ -101,7 +101,7 @@ export const ragMenuItems: RagMenuItem[] = [
     "group": "Lẩu hít hà",
     "priceVnd": 159000,
     "unit": "lẩu",
-    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp mỹ, topping thả lẩu, thịt tự chọn, tôm, hành tây",
+    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp Mỹ, topping thả lẩu, thịt tự chọn, tôm, hành tây",
     "source": "Menu Quận 7/Bình Tân · Excel Menu!G13,I13"
   },
   {
@@ -111,7 +111,7 @@ export const ragMenuItems: RagMenuItem[] = [
     "group": "Lẩu hít hà",
     "priceVnd": 199000,
     "unit": "lẩu",
-    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp mỹ, topping thả lẩu, thịt tự chọn, tôm, cà chua, rau muống, nghêu, sả, ớt, riềng, lá chanh, ngò gai",
+    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp Mỹ, topping thả lẩu, thịt tự chọn, tôm, cà chua, rau muống, nghêu, sả, ớt, riềng, lá chanh, ngò gai",
     "source": "Menu Quận 7/Bình Tân · Excel Menu!G14,I14"
   },
   {
@@ -121,7 +121,7 @@ export const ragMenuItems: RagMenuItem[] = [
     "group": "Lẩu hít hà",
     "priceVnd": 199000,
     "unit": "lẩu",
-    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp mỹ, topping thả lẩu, thịt tự chọn, tôm",
+    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp Mỹ, topping thả lẩu, thịt tự chọn, tôm",
     "source": "Menu Quận 7/Bình Tân · Excel Menu!G15,I15"
   },
   {
@@ -131,7 +131,7 @@ export const ragMenuItems: RagMenuItem[] = [
     "group": "Lẩu béo ngậy",
     "priceVnd": 159000,
     "unit": "lẩu",
-    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp mỹ, topping thả lẩu, thịt tự chọn, bí ngô",
+    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp Mỹ, topping thả lẩu, thịt tự chọn, bí ngô",
     "source": "Menu Quận 7/Bình Tân · Excel Menu!G16,I16"
   },
   {
@@ -141,7 +141,7 @@ export const ragMenuItems: RagMenuItem[] = [
     "group": "Lẩu béo ngậy",
     "priceVnd": 179000,
     "unit": "lẩu",
-    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp mỹ, topping thả lẩu, thịt tự chọn, phô mai lát",
+    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp Mỹ, topping thả lẩu, thịt tự chọn, phô mai lát",
     "source": "Menu Quận 7/Bình Tân · Excel Menu!G17,I17"
   },
   {
@@ -151,7 +151,7 @@ export const ragMenuItems: RagMenuItem[] = [
     "group": "Lẩu béo ngậy",
     "priceVnd": 189000,
     "unit": "lẩu",
-    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp mỹ, topping thả lẩu, thịt tự chọn",
+    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp Mỹ, topping thả lẩu, thịt tự chọn",
     "source": "Menu Quận 7/Bình Tân · Excel Menu!G18,I18"
   },
   {
@@ -161,7 +161,7 @@ export const ragMenuItems: RagMenuItem[] = [
     "group": "Lẩu béo ngậy",
     "priceVnd": 169000,
     "unit": "lẩu",
-    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp mỹ, topping thả lẩu, thịt tự chọn",
+    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp Mỹ, topping thả lẩu, thịt tự chọn",
     "source": "Menu Quận 7/Bình Tân · Excel Menu!G19,I19"
   },
   {
@@ -171,7 +171,7 @@ export const ragMenuItems: RagMenuItem[] = [
     "group": "Lẩu đậm đà",
     "priceVnd": 159000,
     "unit": "lẩu",
-    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp mỹ, topping thả lẩu, thịt tự chọn",
+    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp Mỹ, topping thả lẩu, thịt tự chọn",
     "source": "Menu Quận 7/Bình Tân · Excel Menu!G20,I20"
   },
   {
@@ -181,7 +181,7 @@ export const ragMenuItems: RagMenuItem[] = [
     "group": "Lẩu đậm đà",
     "priceVnd": 149000,
     "unit": "lẩu",
-    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp mỹ, topping thả lẩu, thịt tự chọn, kim chi",
+    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp Mỹ, topping thả lẩu, thịt tự chọn, kim chi",
     "source": "Menu Quận 7/Bình Tân · Excel Menu!G21,I21"
   },
   {
@@ -191,7 +191,7 @@ export const ragMenuItems: RagMenuItem[] = [
     "group": "Lẩu đậm đà",
     "priceVnd": 149000,
     "unit": "lẩu",
-    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp mỹ, topping thả lẩu, thịt tự chọn, cà chua",
+    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp Mỹ, topping thả lẩu, thịt tự chọn, cà chua",
     "source": "Menu Quận 7/Bình Tân · Excel Menu!G22,I22"
   },
   {
@@ -201,7 +201,7 @@ export const ragMenuItems: RagMenuItem[] = [
     "group": "Lẩu đậm đà",
     "priceVnd": 169000,
     "unit": "lẩu",
-    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp mỹ, topping thả lẩu, thịt tự chọn, rượu, gừng",
+    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp Mỹ, topping thả lẩu, thịt tự chọn, rượu, gừng",
     "source": "Menu Quận 7/Bình Tân · Excel Menu!G23,I23"
   },
   {
@@ -211,7 +211,7 @@ export const ragMenuItems: RagMenuItem[] = [
     "group": "Lẩu hải sản",
     "priceVnd": 169000,
     "unit": "lẩu",
-    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp mỹ, topping thả lẩu, thịt tự chọn, tôm, cá , nghêu, sò điệp",
+    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp Mỹ, topping thả lẩu, thịt tự chọn, tôm, cá, nghêu, sò điệp",
     "source": "Menu Quận 7/Bình Tân · Excel Menu!G24,I24"
   },
   {
@@ -221,7 +221,7 @@ export const ragMenuItems: RagMenuItem[] = [
     "group": "Lẩu hải sản",
     "priceVnd": 199000,
     "unit": "lẩu",
-    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp mỹ, topping thả lẩu, thịt tự chọn, nghêu",
+    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp Mỹ, topping thả lẩu, thịt tự chọn, nghêu",
     "source": "Menu Quận 7/Bình Tân · Excel Menu!G25,I25"
   },
   {
@@ -231,7 +231,7 @@ export const ragMenuItems: RagMenuItem[] = [
     "group": "Lẩu thanh vị",
     "priceVnd": 159000,
     "unit": "lẩu",
-    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp mỹ, topping thả lẩu, thịt tự chọn, cà chua, bí ngô, khoai môn, tần ô, đậu hủ ky, nấm hương",
+    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp Mỹ, topping thả lẩu, thịt tự chọn, cà chua, bí ngô, khoai môn, tần ô, đậu hũ ky, nấm hương",
     "source": "Menu Quận 7/Bình Tân · Excel Menu!G26,I26"
   },
   {
@@ -241,7 +241,7 @@ export const ragMenuItems: RagMenuItem[] = [
     "group": "Lẩu hải sản",
     "priceVnd": 149000,
     "unit": "lẩu",
-    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp mỹ, topping thả lẩu, cá ba sa",
+    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp Mỹ, topping thả lẩu, cá ba sa",
     "source": "Menu Quận 7/Bình Tân · Excel Menu!G27,I27"
   },
   {
@@ -251,7 +251,7 @@ export const ragMenuItems: RagMenuItem[] = [
     "group": "Lẩu hải sản",
     "priceVnd": 149000,
     "unit": "lẩu",
-    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp mỹ, topping thả lẩu, cá diêu hồng",
+    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp Mỹ, topping thả lẩu, cá diêu hồng",
     "source": "Menu Quận 7/Bình Tân · Excel Menu!G28,I28"
   },
   {
@@ -261,7 +261,7 @@ export const ragMenuItems: RagMenuItem[] = [
     "group": "Lẩu thanh vị",
     "priceVnd": 129000,
     "unit": "lẩu",
-    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp mỹ,, cà chua, bí ngô, khoai môn, tần ô, đậu hủ ky, nấm hương",
+    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp Mỹ, cà chua, bí ngô, khoai môn, tần ô, đậu hũ ky, nấm hương",
     "source": "Menu Quận 7/Bình Tân · Excel Menu!G29,I29"
   },
   {
@@ -271,7 +271,7 @@ export const ragMenuItems: RagMenuItem[] = [
     "group": "Lẩu thanh vị",
     "priceVnd": 129000,
     "unit": "lẩu",
-    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp mỹ,, cà chua, bí ngô, khoai môn, tần ô, đậu hủ ky, nấm hương",
+    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp Mỹ, cà chua, bí ngô, khoai môn, tần ô, đậu hũ ky, nấm hương",
     "source": "Menu Quận 7/Bình Tân · Excel Menu!G30,I30"
   },
   {
@@ -281,7 +281,7 @@ export const ragMenuItems: RagMenuItem[] = [
     "group": "Lẩu thanh vị",
     "priceVnd": 129000,
     "unit": "lẩu",
-    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp mỹ,, cà chua, bí ngô, khoai môn, tần ô, đậu hủ ky, nấm hương",
+    "ingredients": "Bắp cải, cải thảo, cải thìa, nấm kim châm, bắp Mỹ, cà chua, bí ngô, khoai môn, tần ô, đậu hũ ky, nấm hương",
     "source": "Menu Quận 7/Bình Tân · Excel Menu!G31,I31"
   },
   {
