@@ -12,6 +12,7 @@ export type FeedbackTicket = {
   ticket_number: number;
   branch_id: BranchId;
   dining_at: string;
+  customer_phone: string;
   staff_name: string;
   content: string;
   status: FeedbackStatus;
