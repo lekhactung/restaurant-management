@@ -131,8 +131,17 @@ html:lang(zh-TW) { --font-sans: "Microsoft JhengHei", "PingFang TC", "Noto Sans 
 .booking-band .btn-primary:hover { background: var(--color-brand); }
 
 .site-footer { border-top: 1px solid var(--color-sand-line); }
-.footer-inner { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px 24px; padding-block: 24px; color: var(--color-muted); font-size: .8rem; }
-.footer-inner a:hover { text-decoration: underline; }
+.footer-inner { display: grid; grid-template-columns: 1fr .8fr 1.6fr; gap: 32px; padding-block: 36px; color: var(--color-muted); font-size: .875rem; }
+.footer-inner > * { min-width: 0; }
+.footer-inner h2 { margin-bottom: 12px; color: var(--color-ink); font-family: var(--font-sans); font-size: 1rem; }
+.footer-links { display: grid; gap: 4px; }
+.footer-links a { display: block; width: fit-content; min-height: 44px; padding-block: 10px; }
+.footer-links a:hover { color: var(--color-brand); text-decoration: underline; text-underline-offset: 3px; }
+.footer-note { font-size: .875rem; }
+.footer-branches address { font-style: normal; }
+.footer-branches strong, .footer-branches span { display: block; }
+.footer-branches strong { margin-bottom: 4px; color: var(--color-ink); }
+.footer-bottom { padding-block: 20px; border-top: 1px solid var(--color-sand-line); color: var(--color-muted); font-size: .8rem; }
 
 .page-banner { padding-block: clamp(38px, 5vw, 68px); }
 .page-banner h1 { font-size: clamp(2.35rem, 5vw, 3.85rem); }
@@ -267,6 +276,8 @@ textarea.field-input { resize: vertical; }
 
 @media (max-width: 760px) {
   .site-wrap { width: calc(100% - 36px); }
+  .footer-inner { grid-template-columns: 1fr 1fr; gap: 24px; }
+  .footer-branches { grid-column: 1 / -1; }
   .menu-grid { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
   .menu-grid::-webkit-scrollbar { display: none; }
   .menu-sheet { display: block; flex: 0 0 100%; min-width: 0; scroll-snap-align: start; scroll-snap-stop: always; }
@@ -290,6 +301,7 @@ textarea.field-input { resize: vertical; }
 }
 
 @media (max-width: 540px) {
+  .footer-inner { grid-template-columns: 1fr; }
   .header-inner { padding-block: 8px; }
   .header-logo { width: 58px; }
   .language-picker select { max-width: 112px; }
