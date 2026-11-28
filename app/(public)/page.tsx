@@ -29,7 +29,7 @@ export default async function Home() {
         </div>
       </section>
 
-      <section className="site-wrap visit-section" id="lien-he" aria-labelledby="contact-title">
+      {/* <section className="site-wrap visit-section" id="lien-he" aria-labelledby="contact-title">
         <h2 id="contact-title">{t("Địa chỉ chi nhánh")}</h2>
         <div className="visit-grid">
           {branches.map((branch) => (
@@ -48,7 +48,7 @@ export default async function Home() {
             <Link href="/booking">{t("Gửi yêu cầu trực tuyến")} <span aria-hidden="true">→</span></Link>
           </div>
         </div>
-      </section>
+      </section> */}
 
       <section className="site-wrap home-menu" aria-labelledby="menu-title">
         <div className="section-heading">
