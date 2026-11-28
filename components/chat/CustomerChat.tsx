@@ -97,10 +97,10 @@ export default function CustomerChat() {
           <div className={styles.faqQuestions}>
             <p>{t("Bấm câu hỏi để điền vào ô nhập. Bạn có thể sửa trước khi gửi.")}</p>
             {customerFaqQuestions.map(question => <button key={question} type="button" disabled={pending} onClick={() => {
-              setQuestion(question);
+              setQuestion(t(question));
               if (faq.current) faq.current.open = false;
               questionInput.current?.focus();
-            }}>{question}</button>)}
+            }}>{t(question)}</button>)}
           </div>
         </details>
 
