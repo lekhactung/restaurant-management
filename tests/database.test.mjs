@@ -870,6 +870,7 @@ function mockFeedbackStorage(t) {
       return Response.json(rows.map(row => ({ id: row.id })));
     }
     if (url.searchParams.get("select") === "ticket_number") return Response.json(rows.map(row => ({ ticket_number: row.ticket_number })));
+    assert.match(url.searchParams.get("select"), /(?:^|,)customer_phone(?:,|$)/);
     rows.sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id));
     const offset = Number(url.searchParams.get("offset") ?? 0);
     return Response.json(rows.slice(offset, offset + Number(url.searchParams.get("limit"))));
@@ -877,7 +878,7 @@ function mockFeedbackStorage(t) {
   return service;
 }
 
-test("feedback saves Vietnam dining time, optional staff and an immutable ticket across retries", async (t) => {
+test("feedback saves Vietnam dining time, optional phone and staff, and an immutable ticket across retries", async (t) => {
   const service = mockFeedbackStorage(t);
   const form = feedbackForm();
   form.set("status", "resolved");
@@ -887,6 +888,7 @@ test("feedback saves Vietnam dining time, optional staff and an immutable ticket
   assert.equal(saved.status, "new");
   assert.equal(saved.content, "Món ăn ngon, phục vụ tốt.");
   assert.equal(saved.staff_name, "");
+  assert.equal(saved.customer_phone, "");
   assert.equal(new Date(saved.dining_at).toISOString(), "2026-01-02T11:30:00.000Z");
   form.set("content", "Do not overwrite");
   assert.deepEqual(await submitFeedback({}, form), { ticketNumber: 1 });
@@ -896,8 +898,18 @@ test("feedback saves Vietnam dining time, optional staff and an immutable ticket
   assert.equal(feedbackReference(1234567), "FB-1234567");
   const second = feedbackForm();
   second.set("staffName", "  Nhân viên A  ");
+  second.set("customerPhone", "  +84 (909) 000-000  ");
   assert.deepEqual(await submitFeedback({}, second), { ticketNumber: 2 });
   assert.equal(service.rows.get(second.get("requestId")).staff_name, "Nhân viên A");
+  assert.equal(service.rows.get(second.get("requestId")).customer_phone, "+84909000000");
+  second.set("customerPhone", "0909000001");
+  assert.deepEqual(await submitFeedback({}, second), { ticketNumber: 2 });
+  assert.equal(service.rows.get(second.get("requestId")).customer_phone, "+84909000000");
+  assert.equal((await getFeedbackTickets("tan-binh", "", 1)).tickets.find(ticket => ticket.id === second.get("requestId")).customer_phone, "+84909000000");
+  const third = feedbackForm();
+  third.set("customerPhone", "   ");
+  assert.deepEqual(await submitFeedback({}, third), { ticketNumber: 3 });
+  assert.equal(service.rows.get(third.get("requestId")).customer_phone, "");
 });
 
 test("feedback rejects invalid, blank, oversized and future input before storage, with localized errors", async (t) => {
@@ -912,6 +924,11 @@ test("feedback rejects invalid, blank, oversized and future input before storage
       ["diningAt", "2026-01-02T18:30Z", "Vui lòng chọn thời gian dùng bữa hợp lệ, không ở tương lai."],
       ["diningAt", "9999-12-31T18:30", "Vui lòng chọn thời gian dùng bữa hợp lệ, không ở tương lai."],
       ["staffName", "a".repeat(101), "Tên nhân viên tối đa 100 ký tự."],
+      ["customerPhone", "12345678", "Vui lòng nhập số điện thoại hợp lệ."],
+      ["customerPhone", "1".repeat(16), "Vui lòng nhập số điện thoại hợp lệ."],
+      ["customerPhone", "0909abc000", "Vui lòng nhập số điện thoại hợp lệ."],
+      ["customerPhone", "++84909000000", "Vui lòng nhập số điện thoại hợp lệ."],
+      ["customerPhone", "---", "Vui lòng nhập số điện thoại hợp lệ."],
       ["content", " \n ", "Vui lòng nhập nội dung từ 1 đến 5.000 ký tự."],
       ["content", "a".repeat(5001), "Vui lòng nhập nội dung từ 1 đến 5.000 ký tự."],
     ]) {
