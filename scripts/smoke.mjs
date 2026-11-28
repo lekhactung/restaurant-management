@@ -1,6 +1,10 @@
 import assert from "node:assert/strict";
 import { setTimeout } from "node:timers/promises";
 import { ragQuestionGroups } from "../data/rag-questions.ts";
+import { customerFaqQuestions } from "../data/chat-faq.ts";
+import { createTranslator } from "../lib/i18n.ts";
+import { faqAnswers } from "../data/faq-answers.ts";
+import { faqAnswerTranslations } from "../data/faq-answer-translations.ts";
 
 const baseUrl = new URL(process.env.SMOKE_BASE_URL || "http://127.0.0.1:3000");
 // Local CI intentionally has no database credentials; configured or remote servers must render the form.
@@ -24,6 +28,16 @@ while (Date.now() < deadline) {
 }
 assert.ok(ready, `Production server did not become ready at ${baseUrl.origin}`);
 
+const disabledRag = await fetch(new URL("/admin/rag", baseUrl), { redirect: "manual", signal: AbortSignal.timeout(30_000) });
+if (disabledRag.status === 307) {
+  assert.equal(new URL(disabledRag.headers.get("location"), baseUrl).pathname, "/admin", "The disabled admin playground must redirect to admin");
+} else {
+  // Next.js uses an HTML redirect once the parent layout has started streaming.
+  assert.equal(disabledRag.status, 200);
+  assert.match(await disabledRag.text(), /<meta\b[^>]*http-equiv="refresh"[^>]*content="\d+;url=\/admin"/, "The streamed admin playground must redirect to admin");
+}
+console.log("OK /admin/rag redirects to /admin");
+
 for (const path of ["/", "/menu", "/menu?branch=tan-binh", "/menu?branch=tan-binh&page=16", "/faq", "/booking", "/booking?branch=tan-binh", "/feedback", "/feedback?branch=tan-binh", "/admin", "/admin/settings", "/admin/feedback", "/admin/rag", "/logo.svg", "/menu/01.webp", "/menu/tan-binh/01.webp", "/menu/tan-binh/16.webp", "/_next/image?url=%2Fhotpot.webp&w=640&q=75", "/_next/image?url=%2Fmenu%2Ftan-binh%2F08.webp&w=1080&q=75"]) {
   const response = await fetch(new URL(path, baseUrl), { signal: AbortSignal.timeout(30_000) });
   assert.equal(response.status, 200, `${path} must return HTTP 200`);
@@ -31,6 +45,8 @@ for (const path of ["/", "/menu", "/menu?branch=tan-binh", "/menu?branch=tan-bin
     const html = await response.text();
     if (path.startsWith("/admin")) {
       assert.doesNotMatch(html, /id="customer-chat"/, "The customer chat must not appear in admin");
+      assert.doesNotMatch(html, /href="\/admin\/rag"/, "Admin navigation must not link to the disabled playground");
+      assert.doesNotMatch(html, /Thử hỏi đáp|Thử câu hỏi/, "The disabled playground must not render");
     } else {
       assert.match(html, /<a\b[^>]*href="\/faq"/, "Public navigation must link to FAQ");
       assert.match(html, /aria-controls="customer-chat"/, `${path} must include the Q&A launcher`);
@@ -45,7 +61,11 @@ for (const path of ["/", "/menu", "/menu?branch=tan-binh", "/menu?branch=tan-bin
       assert.match(html, /id="faq-topic"/, "FAQ must include topic filtering");
       for (const group of ragQuestionGroups) {
         assert.ok(html.includes(`id="faq-${group.id}"`), `FAQ must include topic ${group.id}`);
-        for (const { question } of group.questions) assert.ok(html.includes(question), `FAQ must include ${question}`);
+        for (const { question } of group.questions) {
+          assert.ok(html.includes(question), `FAQ must include ${question}`);
+          const answer = faqAnswers[question].replace(/[&<>"']/g, character => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#x27;" })[character]);
+          assert.ok(html.includes(`<p>${answer}</p>`), `FAQ must preload the static answer for ${question}`);
+        }
       }
     }
     if (path === "/") {
@@ -76,6 +96,21 @@ for (const path of ["/", "/menu", "/menu?branch=tan-binh", "/menu?branch=tan-bin
   console.log(`OK ${path}`);
 }
 
+// Deep links must select the current topic while keeping every menu page available.
+for (const [branch, page, group, total] of [
+  ["quan-7", 4, "Combo", 17],
+  ["quan-7", 12, "Món gọi thêm", 17],
+  ["tan-binh", 3, "Ưu đãi", 16],
+  ["tan-binh", 10, "Các vị lẩu", 16],
+]) {
+  const response = await fetch(new URL(`/menu?branch=${branch}&page=${page}`, baseUrl), { signal: AbortSignal.timeout(30_000) });
+  assert.equal(response.status, 200);
+  const html = (await response.text()).replace(/<!--[\s\S]*?-->/g, "");
+  assert.equal(html.match(/<button\b[^>]*aria-pressed="true"[^>]*>(.*?)<\/button>/s)?.[1], group, "The selected topic must follow the requested page");
+  assert.deepEqual([...html.matchAll(/data-page="(\d+)"/g)].map(match => Number(match[1])), Array.from({ length: total }, (_, index) => index + 1), "Topic selection must keep every menu page available");
+  console.log(`OK menu topic ${branch} page ${page}`);
+}
+
 // Exercise request-time localization, including reused URLs and invalid-cookie fallback.
 for (const [language, expected] of [
   ["en", { home: "Taiwanese hotpot,", booking: "Request a table online", menu: "Tân Bình menu", faq: "Frequently asked questions", admin: "Admin sign in", settings: "Booking hours", feedback: "Complaints, reviews and suggestions" }],
@@ -91,6 +126,21 @@ for (const [language, expected] of [
     const selected = language === "invalid" ? "vi" : language;
     assert.ok(new RegExp(`value="${selected}"[^>]*selected=""`).test(html), "The picker must reflect the saved language");
     if (key === "booking" && requireBookingForm) assert.match(html, /value="tan-binh" selected=""/, "Localization must retain the selected branch");
+    if (key === "faq") {
+      const t = createTranslator(selected);
+      const decoded = html.replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&amp;", "&");
+      const questions = [...decoded.matchAll(/<summary><span lang="([^"]+)">([\s\S]*?)<\/span>/g)];
+      const expected = ragQuestionGroups.flatMap(group => group.questions.map(item => t(item.question)));
+      assert.deepEqual(questions.map(([, , text]) => text).sort(), expected.sort(), `${language}: all visible FAQ questions must be translated`);
+      assert.ok(questions.every(([, lang]) => lang === selected), "FAQ language attributes must follow the selected language");
+      const answers = [...decoded.matchAll(/<div class="[^"]*" lang="([^"]+)"><p>([\s\S]*?)<\/p><\/div>/g)];
+      const expectedAnswers = Object.entries(faqAnswers).map(([question, answer]) => selected === "vi" ? answer : faqAnswerTranslations[question][selected === "en" ? 0 : 1]);
+      assert.deepEqual(answers.map(([, , text]) => text).sort(), expectedAnswers.sort(), `${language}: all FAQ answers must be translated`);
+      assert.ok(answers.every(([, lang]) => lang === selected), "FAQ answer language attributes must follow the selected language");
+      assert.ok(decoded.includes(`placeholder="${t("Ví dụ: hóa đơn, đặt cọc, trẻ em…")}"`), "FAQ search examples must be translated");
+      const dialog = decoded.match(/<dialog\b[\s\S]*?<\/dialog>/)?.[0] ?? "";
+      for (const question of customerFaqQuestions) assert.ok(dialog.includes(t(question)), `${language}: chat FAQ must translate ${question}`);
+    }
     console.log(`OK ${language} ${path}`);
   }
 }
