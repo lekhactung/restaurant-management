@@ -11,7 +11,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function FaqPage() {
   const { locale, t } = await getI18n();
   return <>
-    <PageBanner eyebrow="FAQ" title={t("Câu hỏi thường gặp")}>
+    <PageBanner eyebrow={t("FAQ")} title={t("Câu hỏi thường gặp")}>
       <p>{t("Tìm thông tin về menu, đặt bàn và các chính sách tại Liu Shan Men. Chọn câu hỏi để xem câu trả lời.")}</p>
     </PageBanner>
     <FaqBrowser key={locale} />
