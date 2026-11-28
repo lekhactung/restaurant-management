@@ -50,7 +50,7 @@ export function getBookingHours(branchId?: BranchId) {
 export async function getFeedbackTickets(branchId: BranchId | null, status: FeedbackStatus | "", page: number) {
   const pageSize = 25;
   const query: Record<string, string> = {
-    select: "id,ticket_number,branch_id,dining_at,staff_name,content,status,created_at",
+    select: "id,ticket_number,branch_id,dining_at,customer_phone,staff_name,content,status,created_at",
     order: "created_at.desc,id.desc", limit: String(pageSize + 1), offset: String((page - 1) * pageSize),
   };
   if (branchId) query.branch_id = `eq.${branchId}`;
