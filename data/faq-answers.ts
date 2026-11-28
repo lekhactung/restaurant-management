@@ -1,7 +1,7 @@
 // Static FAQ answers reviewed against rag-knowledge.ts, rag-menu.ts and rag-menu-tan-binh.ts.
 // Keep question text identical to rag-questions.ts; FAQ renders these answers without an API call.
 export const faqAnswers: Record<string, string> = {
-  // invoice
+  // Invoice
   "Nhà hàng có xuất hóa đơn điện tử không?": "Có. Cả ba chi nhánh đều xuất hóa đơn điện tử. Bạn vui lòng yêu cầu trong ca làm việc của lần dùng bữa và cung cấp đầy đủ thông tin xuất hóa đơn.",
   "Xuất hóa đơn cần email, mã số thuế và thông tin công ty nào?": "Bạn cần cung cấp email nhận hóa đơn, mã số thuế, tên công ty và địa chỉ công ty cho nhân viên trong ca làm việc của lần dùng bữa.",
   "Khách cần yêu cầu xuất hóa đơn vào thời điểm nào?": "Bạn cần yêu cầu xuất hóa đơn trong ca làm việc của lần dùng bữa để nhân viên ghi nhận đầy đủ thông tin.",
@@ -10,13 +10,13 @@ export const faqAnswers: Record<string, string> = {
   "Chưa nhận hóa đơn hoặc hóa đơn sai thông tin thì liên hệ ai?": "Bạn vui lòng liên hệ hotline hoặc fanpage của chi nhánh đã dùng bữa để được kiểm tra việc gửi hóa đơn hoặc hỗ trợ sửa thông tin.",
   "Đặt qua GrabFood muốn xuất hóa đơn thì liên hệ đâu?": "Với đơn đặt qua GrabFood, bạn cần liên hệ GrabFood để hỏi việc xuất hóa đơn cho đơn hàng đó.",
   "Đơn ShopeeFood hoặc CTE cần hóa đơn thì hỏi nhà hàng hay nền tảng?": "Với đơn đặt qua ShopeeFood hoặc CTE, bạn cần liên hệ đúng nền tảng đã đặt món để hỏi việc xuất hóa đơn cho đơn hàng đó.",
-  // menu
-  "lẩu tứ xuyên": "Lẩu cay Tứ Xuyên có giá 159.000 đồng/lẩu tại Quận 7 và Bình Tân; 119.000 đồng/lẩu tại Tân Bình. Các mức giá này chưa gồm VAT 8%.",
-  "lau laksa tan binh gia bao nhieu?": "Lẩu Laksa thơm nồng tại Tân Bình có giá 129.000 đồng/lẩu, chưa gồm VAT 8%.",
+  // Menu
+  "Lẩu Tứ Xuyên": "Lẩu cay Tứ Xuyên có giá 159.000 đồng/lẩu tại Quận 7 và Bình Tân; 119.000 đồng/lẩu tại Tân Bình. Các mức giá này chưa gồm VAT 8%.",
+  "Lẩu Laksa Tân Bình giá bao nhiêu?": "Lẩu Laksa thơm nồng tại Tân Bình có giá 129.000 đồng/lẩu, chưa gồm VAT 8%.",
   "Lẩu mì cay ở Tân Bình có những loại nào và giá bao nhiêu?": "Tại Tân Bình, lẩu mì cay có ba lựa chọn: ba chỉ bò 89.000 đồng/lẩu, hải sản 99.000 đồng/lẩu và thập cẩm 99.000 đồng/lẩu. Giá chưa gồm VAT 8%.",
-  "Lẩu tứ xuyên ở Tân Bình có nguyên liệu gì, bao nhiêu gram thịt?": "Lẩu cay Tứ Xuyên tại Tân Bình gồm bắp cải, cải thảo, cải thìa, nấm kim châm, bắp Mỹ, topping thả lẩu, thịt tự chọn và huyết vịt om. Tân Bình dùng cùng danh sách nguyên liệu với món tương ứng tại Quận 7/Bình Tân nhưng định lượng khác; số gram thịt và số lượng từng nguyên liệu chưa được xác nhận. Bạn vui lòng hỏi nhân viên để biết định lượng cụ thể.",
+  "Lẩu Tứ Xuyên ở Tân Bình có nguyên liệu gì, bao nhiêu gram thịt?": "Lẩu cay Tứ Xuyên tại Tân Bình gồm bắp cải, cải thảo, cải thìa, nấm kim châm, bắp Mỹ, topping thả lẩu, thịt tự chọn và huyết vịt om. Tân Bình dùng cùng danh sách nguyên liệu với món tương ứng tại Quận 7/Bình Tân nhưng định lượng khác; số gram thịt và số lượng từng nguyên liệu chưa được xác nhận. Bạn vui lòng hỏi nhân viên để biết định lượng cụ thể.",
   "Đổi ba chỉ bò trong lẩu tại Tân Bình phụ thu bao nhiêu?": "Tại Tân Bình, lẩu tiêu chuẩn có sẵn ba chỉ heo; đổi sang ba chỉ bò phụ thu 15.000 đồng/lựa chọn, chưa gồm VAT 8%. Đây là phụ thu đổi thịt trong lẩu, khác giá một phần thịt gọi thêm.",
-  "Giá lẩu thái tại Quận 7 là bao nhiêu?": "Tại Quận 7, lẩu Thái chua cay và lẩu Thái Liu Shan Men đều có giá 199.000 đồng/lẩu, chưa gồm VAT 8%. Bạn có thể chọn theo vị lẩu yêu thích.",
+  "Giá lẩu Thái tại Quận 7 là bao nhiêu?": "Tại Quận 7, lẩu Thái chua cay và lẩu Thái Liu Shan Men đều có giá 199.000 đồng/lẩu, chưa gồm VAT 8%. Bạn có thể chọn theo vị lẩu yêu thích.",
   "Một phần lẩu thông thường gồm những gì và dành cho mấy người?": "Một phần lẩu thông thường dành cho 1 người, gồm nước lẩu, thịt, rau, nấm, topping kèm lẩu và được sử dụng quầy bar miễn phí. Các món gọi thêm tính theo phần.",
   "Lẩu thảo dược ở Quận 7 giá bao nhiêu và có nguyên liệu gì?": "Lẩu thảo dược tại Quận 7 có giá 159.000 đồng/lẩu, chưa gồm VAT 8%. Nguyên liệu gồm bắp cải, cải thảo, cải thìa, nấm kim châm, bắp Mỹ, topping thả lẩu, thịt tự chọn, táo đỏ và kỷ tử.",
   "Lẩu nấm ở Bình Tân gồm những nguyên liệu nào?": "Lẩu nấm tại Bình Tân gồm bắp cải, cải thảo, cải thìa, nấm kim châm, bắp Mỹ, topping thả lẩu, thịt tự chọn, nấm bào ngư và nấm đùi gà.",
@@ -25,19 +25,19 @@ export const faqAnswers: Record<string, string> = {
   "Combo nấm ở Bình Tân có bán riêng và có những loại nấm nào?": "Có. Combo nấm tại Bình Tân được bán riêng theo phần, gồm nấm kim châm, nấm bào ngư, nấm đùi gà và nấm hương. Giá phần này chưa được bổ sung trong dữ liệu đã xác nhận; bạn vui lòng hỏi nhân viên.",
   "Phụ thu đổi thịt ba chỉ bò hoặc bắp hoa bò ở Quận 7 là bao nhiêu?": "Tại Quận 7, đổi sang ba chỉ bò phụ thu 20.000 đồng; đổi sang bắp hoa bò phụ thu 30.000 đồng, chưa gồm VAT 8%. Đây là phụ thu đổi lựa chọn trong lẩu, khác giá phần thịt gọi thêm.",
   "Mua mang về trực tiếp tại quán có giá giống ăn tại chỗ không?": "Có. Khi mua mang về trực tiếp tại quán, bạn được áp dụng giá giống ăn tại chỗ. Giá trên các ứng dụng giao hàng có thể khác; bạn xem giá tại nền tảng đặt món.",
-  // group-offer
+  // Group-offer
   "Đặt bàn trên 10 người tại Quận 7 được giảm giá và tặng thịt thế nào?": "Tại Quận 7, đặt bàn trên 10 người được giảm 10% và tặng thịt cho mỗi bàn. Ưu đãi dùng được cùng quà thành viên. Bạn vui lòng hỏi nhân viên về cơ sở tính giảm, loại và lượng thịt tặng mỗi bàn.",
   "Bình Tân đặt 11 người được giảm 10% không?": "Có. Đoàn 11 người đáp ứng điều kiện trên 10 người tại Bình Tân, được giảm 10% và tặng thịt cho mỗi bàn. Bạn vui lòng xác nhận chi tiết chương trình với nhân viên khi đặt bàn.",
   "Đặt bàn đúng 10 người tại Quận 7 có ưu đãi đoàn trên 10 người không?": "Không. Đúng 10 người chưa đáp ứng điều kiện trên 10 người của chương trình tại Quận 7. Chương trình này áp dụng cho đoàn từ 11 người.",
   "Ưu đãi đoàn trên 10 người tại Bình Tân có dùng cùng quà thành viên không?": "Có. Tại Bình Tân, ưu đãi đặt bàn trên 10 người được dùng cùng quà thành viên. Bạn vui lòng hỏi nhân viên về cơ sở tính giảm và phần thịt tặng cụ thể.",
-  // popular
+  // Popular
   "Cho mình xin hotline của cả ba chi nhánh.": "Hotline Quận 7: 0833276363.\nHotline Bình Tân: 0888376363.\nHotline Tân Bình: 0886146363.",
   "Nhà hàng nhận khách vào những giờ nào?": "Cả ba chi nhánh nhận khách đến trực tiếp từ 11:00–21:00 thứ Hai–thứ Năm và 11:00–21:45 thứ Sáu–Chủ nhật, theo giờ Việt Nam. Nhân viên kiểm tra khả năng nhận khách tại thời điểm bạn đến. Giờ đến khi đặt bàn trước áp dụng theo khung giờ đặt bàn riêng.",
   "Một yêu cầu đặt bàn online tối đa bao nhiêu khách?": "Một yêu cầu đặt bàn online nhận tối đa 60 khách tại Quận 7 hoặc Bình Tân và 25 khách tại Tân Bình. Đoàn vượt giới hạn vui lòng liên hệ nhân viên. Gửi yêu cầu thành công vẫn cần chờ nhà hàng xác nhận có bàn.",
   "Đặt cọc cho đoàn đông được tính thế nào?": "Đoàn trên 20 người cần cọc 500.000 đồng trước giờ đặt bàn 24 giờ, áp dụng tại cả ba chi nhánh. Đúng 20 người không thuộc ngưỡng bắt buộc này. Tiền cọc được trừ toàn bộ vào hóa đơn. Nếu đặt sát giờ, bạn cần liên hệ nhân viên để được xem xét và hướng dẫn chuyển cọc.",
   "Phí dùng chung lẩu cho người lớn là bao nhiêu?": "Người lớn dùng chung lẩu chịu phí 39.000 đồng/người, chưa gồm VAT 8%, và được sử dụng quầy tự phục vụ. Một người lớn gọi lẩu riêng, người lớn thứ hai ăn chung vẫn chịu phí này.",
   "Đăng ký thành viên được nhận quà gì?": "Đăng ký thành viên thành công trên Zalo OA được tặng một phần thịt heo. Bạn quét mã tại bàn hoặc tìm Liu Shan Men trên Zalo. Mỗi tài khoản dùng quà một lần theo hạn hiển thị trên voucher; Quận 7 và Bình Tân đã dừng giảm 15% cho thành viên mới.",
-  // hours
+  // Hours
   "Thời gian nhận khách ngày thường?": "Cả ba chi nhánh nhận khách trực tiếp từ 11:00–21:00 thứ Hai–thứ Năm. Riêng thứ Sáu nhận khách từ 11:00–21:45. Thời gian theo giờ Việt Nam và khả năng nhận khách được nhân viên kiểm tra tại thời điểm đến.",
   "Thứ Sáu nhận khách đến mấy giờ?": "Thứ Sáu, cả ba chi nhánh nhận khách đến trực tiếp đến 21:45, bắt đầu từ 11:00. Nếu đặt bàn trước, giờ đến cuối là 18:00; hai khung giờ này áp dụng cho hai hình thức khác nhau.",
   "Thứ Bảy và Chủ nhật nhận khách đến mấy giờ?": "Thứ Bảy và Chủ nhật, cả ba chi nhánh nhận khách đến trực tiếp từ 11:00 đến 21:45, theo giờ Việt Nam. Nhân viên kiểm tra khả năng nhận khách tại thời điểm bạn đến.",
@@ -46,7 +46,7 @@ export const faqAnswers: Record<string, string> = {
   "Thứ Sáu tôi đặt bàn đến lúc 19:00 có được không?": "Không. Thứ Sáu, giờ đến cuối khi đặt bàn trước là 18:00, nên không chọn giờ đến 19:00 được, kể cả khi gửi yêu cầu trước 18:00. Khách đến trực tiếp được nhân viên kiểm tra khả năng nhận khách tại thời điểm đến.",
   "Giờ đến cuối khi đặt bàn trước vào thứ Hai là mấy giờ?": "Theo khung giờ đặt bàn đã xác nhận, giờ đến cuối vào thứ Hai là 21:00, theo giờ Việt Nam. Bạn vui lòng chọn giờ còn hiển thị trên biểu mẫu và chờ nhân viên xác nhận yêu cầu.",
   "Khách đặt bàn trước có thể chọn giờ đến cách nhau bao nhiêu phút?": "Khi đặt bàn trước, bạn có thể chọn giờ đến từ 11:00, các mốc cách nhau 15 phút. Giờ đến cuối là 21:00 thứ Hai–thứ Năm và 18:00 thứ Sáu–Chủ nhật.",
-  // contact
+  // Contact
   "Địa chỉ của cả ba chi nhánh ở đâu?": "Quận 7: 1040 Nguyễn Văn Linh, Phường Tân Hưng, TP. Hồ Chí Minh.\nBình Tân: 154-165 Trần Văn Giàu, Phường An Lạc, TP. Hồ Chí Minh.\nTân Bình: 2A Bế Văn Đàn, Phường Tân Bình, TP. Hồ Chí Minh.",
   "Hotline Quận 7 là số nào?": "Hotline chi nhánh Quận 7 là 0833276363.",
   "Hotline Bình Tân là số nào?": "Hotline chi nhánh Bình Tân là 0888376363.",
@@ -55,7 +55,7 @@ export const faqAnswers: Record<string, string> = {
   "Địa chỉ chi nhánh Bình Tân ở đâu?": "Chi nhánh Bình Tân ở 154-165 Trần Văn Giàu, Phường An Lạc, TP. Hồ Chí Minh.",
   "Địa chỉ chi nhánh Tân Bình ở đâu?": "Chi nhánh Tân Bình ở 2A Bế Văn Đàn, Phường Tân Bình, TP. Hồ Chí Minh.",
   "Cho tôi fanpage của Bình Tân và Tân Bình.": "Fanpage Bình Tân: https://www.facebook.com/profile.php?id=61573981147012\nFanpage Tân Bình: https://www.facebook.com/profile.php?id=61590250928797",
-  // booking
+  // Booking
   "Mỗi chi nhánh nhận tối đa bao nhiêu khách khi đặt bàn?": "Quận 7 và Bình Tân nhận tối đa 60 khách cho một yêu cầu đặt bàn online; Tân Bình nhận tối đa 25 khách. Đoàn vượt giới hạn vui lòng liên hệ nhân viên. Yêu cầu mới cần chờ nhà hàng xác nhận có bàn.",
   "Quận 7 có nhận yêu cầu đặt bàn online 60 khách không?": "Có. Quận 7 nhận tối đa 60 khách cho một yêu cầu đặt bàn online, nên đoàn 60 khách nằm trong giới hạn. Bạn vẫn cần chờ nhân viên xác nhận có bàn; đoàn trên 20 người áp dụng chính sách đặt cọc.",
   "Bình Tân nhận tối đa bao nhiêu khách trong một yêu cầu đặt bàn?": "Bình Tân nhận tối đa 60 khách trong một yêu cầu đặt bàn online. Đoàn đông hơn cần liên hệ nhân viên để được tư vấn; gửi yêu cầu thành công chưa phải xác nhận có bàn.",
@@ -64,16 +64,16 @@ export const faqAnswers: Record<string, string> = {
   "Gửi yêu cầu đặt bàn thành công có nghĩa là đã xác nhận có bàn chưa?": "Chưa. Gửi yêu cầu thành công chỉ có nghĩa nhà hàng đã tiếp nhận yêu cầu; bạn cần chờ nhân viên liên hệ xác nhận có bàn.",
   "Đặt bàn xong bao lâu thì nhân viên phản hồi xác nhận?": "Nhân viên dự kiến phản hồi trong 30 phút, chỉ tính trong giờ làm việc 09:00–22:00. Yêu cầu đặt bàn cần được nhân viên xác nhận mới có nghĩa là đã có bàn.",
   "Khách đến muộn thì nhà hàng giữ bàn bao lâu?": "Cả ba chi nhánh giữ bàn 15 phút kể từ giờ khách đã đặt. Nếu dự kiến đến muộn, bạn vui lòng liên hệ hotline hoặc fanpage đúng chi nhánh để được hỗ trợ.",
-  // deposit
+  // Deposit
   "Đặt bàn đúng 20 người có phải đặt cọc không?": "Không thuộc ngưỡng đặt cọc bắt buộc cho đoàn đông. Chính sách cọc 500.000 đồng áp dụng cho đoàn trên 20 người; đúng 20 người chưa thuộc ngưỡng này.",
   "Đặt bàn 21 người phải cọc bao nhiêu?": "Đoàn 21 người cần cọc 500.000 đồng trước giờ đặt bàn 24 giờ, áp dụng tại cả ba chi nhánh. Tiền cọc được trừ toàn bộ vào hóa đơn.",
   "Cần chuyển cọc trước giờ đặt bàn bao lâu?": "Với đoàn trên 20 người, bạn cần chuyển cọc 500.000 đồng trước giờ đặt bàn 24 giờ. Nếu đặt sát giờ, vui lòng liên hệ nhân viên để được xem xét và hướng dẫn.",
   "Đặt đoàn trên 20 người tối nay có thể liên hệ và cọc ngay không?": "Có thể liên hệ nhân viên để được xem xét và chuyển cọc ngay theo hướng dẫn. Đặt sát giờ cần nhân viên kiểm tra khả năng tiếp nhận và xác nhận, không tự động bảo đảm có bàn.",
   "Tiền cọc có được trừ vào hóa đơn cuối cùng không?": "Có. Toàn bộ tiền cọc được trừ vào hóa đơn cuối cùng của lần dùng bữa.",
   "Nhân viên gửi hướng dẫn chuyển cọc qua đâu?": "Nhân viên gửi hướng dẫn chuyển cọc qua Facebook. Bạn vui lòng liên hệ đúng fanpage của chi nhánh đặt bàn để nhận hướng dẫn.",
-  "Tôi muốn đổi ngày giờ hoặc số người của yêu cầu đặt bàn.": "Bạn vui lòng liên hệ hotline hoặc fanpage đúng chi nhánh đã đặt bàn để đổi ngày, giờ hoặc số người. Nhân viên sẽ kiểm tra và tư vấn điều chỉnh yêu cầu.",
+  "Tôi muốn đổi ngày, giờ hoặc số người của yêu cầu đặt bàn.": "Bạn vui lòng liên hệ hotline hoặc fanpage đúng chi nhánh đã đặt bàn để đổi ngày, giờ hoặc số người. Nhân viên sẽ kiểm tra và tư vấn điều chỉnh yêu cầu.",
   "Hủy đặt bàn và hoàn cọc thì liên hệ ai?": "Bạn vui lòng liên hệ hotline hoặc fanpage đúng chi nhánh đã đặt bàn để hủy và hỏi điều kiện hoàn cọc. Nhân viên tư vấn điều kiện cụ thể; chưa có chính sách hoàn cọc tự động được xác nhận.",
-  // children
+  // Children
   "Trẻ dưới 110 cm có được dùng chung lẩu miễn phí không?": "Có. Trẻ cao dưới 110 cm được dùng chung lẩu và không chịu phí dùng chung.",
   "Bé cao đúng 110 cm dùng chung lẩu có mất phí không?": "Không. Trẻ cao đúng 110 cm được dùng chung lẩu miễn phí; phí 39.000 đồng chỉ áp dụng cho trẻ cao trên 110 cm hoặc người lớn dùng chung.",
   "Trẻ cao 111 cm dùng chung lẩu tính phí thế nào?": "Trẻ cao 111 cm thuộc nhóm trên 110 cm, nên khi dùng chung lẩu chịu phí 39.000 đồng/người, chưa gồm VAT 8%, và được sử dụng quầy tự phục vụ.",
@@ -82,7 +82,7 @@ export const faqAnswers: Record<string, string> = {
   "Khách trả phí dùng chung lẩu có được sử dụng quầy tự phục vụ không?": "Có. Khách trả phí dùng chung lẩu được sử dụng quầy tự phục vụ gồm nước, kem, bắp rang, cơm, mì, bún và quầy sốt.",
   "Tân Bình áp dụng phí dùng chung lẩu và trẻ em thế nào?": "Tân Bình áp dụng cùng chính sách: người lớn hoặc trẻ cao trên 110 cm dùng chung lẩu chịu phí 39.000 đồng/người, chưa gồm VAT 8%; trẻ cao đúng hoặc dưới 110 cm không chịu phí dùng chung. Khách trả phí được sử dụng quầy tự phục vụ.",
   "Trẻ cao 1m1 có cần gọi lẩu riêng không?": "Bé cao 1m1, tức đúng 110 cm, được dùng chung lẩu miễn phí và không bắt buộc gọi lẩu riêng theo chính sách dùng chung.",
-  // fees
+  // Fees
   "Giá menu đã bao gồm VAT chưa?": "Chưa. Giá menu chưa bao gồm VAT 8%. Phí dùng chung lẩu 39.000 đồng cũng chưa gồm VAT.",
   "Thuế VAT của nhà hàng là bao nhiêu phần trăm?": "Theo chính sách nhà hàng đã xác nhận, VAT đang áp dụng là 8% và chưa được tính trong giá menu niêm yết.",
   "Ngày lễ có phụ thu không?": "Có. Ngày lễ do Nhà nước quy định áp dụng phụ thu 10% trên tổng sau VAT, gồm cả phí dùng chung lẩu nếu có. Bạn vui lòng xác nhận lịch ngày lễ cụ thể với nhân viên.",
@@ -91,7 +91,7 @@ export const faqAnswers: Record<string, string> = {
   "Phí dùng chung lẩu có chịu phụ thu lễ sau VAT không?": "Có. Phí dùng chung lẩu được tính vào tổng trước khi áp dụng VAT 8%; ngày lễ tính thêm phụ thu 10% trên tổng sau VAT, gồm cả khoản dùng chung này.",
   "Ngoài VAT và phụ thu lễ còn phí phục vụ bắt buộc nào khác không?": "Nhà hàng không có phí phục vụ bắt buộc khác. Phí dùng chung lẩu, nếu bạn sử dụng hình thức này, áp dụng theo chính sách dùng chung đã công bố.",
   "Tiền món 1.000.000 đồng, không dùng chung lẩu, ngày lễ trả tổng bao nhiêu theo ví dụ?": "Với tiền món 1.000.000 đồng và không có phí dùng chung, tổng ngày lễ là 1.188.000 đồng: 1.000.000 × 1,08 (VAT 8%) × 1,10 (phụ thu lễ 10%). Cùng ví dụ này, ngày thường là 1.080.000 đồng.",
-  // membership
+  // Membership
   "Đăng ký thành viên trên Zalo như thế nào?": "Bạn quét mã tại bàn hoặc tìm Liu Shan Men trên Zalo để đăng ký thành viên qua Zalo OA. Đăng ký thành công được tặng một phần thịt heo, dùng một lần cho mỗi tài khoản theo hạn trên voucher.",
   "Đăng ký thành viên ở Quận 7 còn được giảm 15% không?": "Không. Quận 7 và Bình Tân đã dừng giảm 15% cho thành viên mới. Quà đăng ký thành viên hiện được xác nhận là một phần thịt heo qua Zalo OA.",
   "Tân Bình có tặng thịt heo khi đăng ký thành viên không?": "Có. Quà đăng ký thành viên qua Zalo OA là một phần thịt heo, áp dụng cả Tân Bình. Mỗi tài khoản dùng quà một lần theo hạn hiển thị trên voucher.",
@@ -100,7 +100,7 @@ export const faqAnswers: Record<string, string> = {
   "Một bàn có nhiều tài khoản thành viên được nhận nhiều phần quà không?": "Có. Nếu một bàn có nhiều tài khoản thành viên hợp lệ và chưa dùng quà, mỗi tài khoản được nhận quà của mình khi voucher còn hạn.",
   "Voucher thành viên có thể dùng lần ăn sau khi còn hạn không?": "Có. Nếu chưa dùng quà và voucher vẫn còn hạn, bạn có thể dùng ở lần ăn sau. Hạn sử dụng cụ thể được hiển thị trên voucher.",
   "Các chương trình ưu đãi có được cộng dồn không?": "Việc cộng dồn tùy từng chương trình, bạn cần hỏi nhân viên về điều kiện đang áp dụng. Riêng ưu đãi đặt bàn trên 10 người tại Quận 7 và Bình Tân được dùng cùng quà thành viên.",
-  // services
+  // Services
   "Nhà hàng có chỗ đậu xe máy và ô tô miễn phí không?": "Có. Nhà hàng có chỗ đậu xe máy và ô tô miễn phí. Bạn vui lòng hỏi nhân viên chi nhánh để được chỉ vị trí đậu xe cụ thể.",
   "Quầy tự phục vụ có những món và đồ uống gì?": "Quầy tự phục vụ gồm nước, kem, bắp rang, cơm, mì, bún và quầy sốt. Khách trả phí dùng chung lẩu cũng được sử dụng quầy này.",
   "Tôi có được mang bánh sinh nhật vào nhà hàng không?": "Có. Bạn được mang bánh sinh nhật vào nhà hàng và không bị thu phí bảo quản, phục vụ hoặc phụ thu bánh.",
@@ -109,7 +109,7 @@ export const faqAnswers: Record<string, string> = {
   "Tôi bị dị ứng hải sản thì cần liên hệ nhân viên tư vấn không?": "Có. Bạn cần gọi nhân viên tư vấn trước khi chọn món nếu có dị ứng hải sản. Nhà hàng chưa có bảng dị ứng đầy đủ để cam kết một món an toàn cho người dị ứng.",
   "Nhà hàng có thể điều chỉnh độ cay cho khách không?": "Có thể điều chỉnh độ cay, nhưng khả năng điều chỉnh tùy từng món. Bạn vui lòng trao đổi với nhân viên trước khi chọn món để được tư vấn.",
   "Có thông tin thành phần để chắc chắn món ăn an toàn với người dị ứng không?": "Chưa có bảng dị ứng đầy đủ để cam kết món ăn an toàn. Bạn vui lòng báo rõ dị ứng và hỏi nhân viên trước khi chọn món; danh sách nguyên liệu hiện có chưa đủ để bảo đảm an toàn cho mọi trường hợp dị ứng.",
-  // delivery
+  // Delivery
   "Có thể đặt mang về hoặc giao hàng qua những kênh nào?": "Bình Tân và Tân Bình nhận đặt qua GrabFood, ShopeeFood, Facebook hoặc trực tiếp tại quán. Quận 7 có các kênh này và thêm CTE (City Express). Bạn xem giá giao hàng trên đúng nền tảng đặt món.",
   "Tân Bình có nhận đặt món qua GrabFood và ShopeeFood không?": "Có. Tân Bình nhận đặt món qua cả GrabFood và ShopeeFood. Giá trên ứng dụng khác giá menu ăn tại quán; bạn kiểm tra giá tại ứng dụng trước khi đặt.",
   "Bình Tân có nhận đặt mang về qua Facebook không?": "Có. Bạn có thể liên hệ Facebook của Bình Tân để đặt mang về, hoặc mua trực tiếp tại quán. Mua mang về trực tiếp tại quán áp dụng giá giống ăn tại chỗ.",
