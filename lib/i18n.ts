@@ -263,10 +263,20 @@ export const messages: Record<string, readonly [string, string]> = {
   "Chọn vị lẩu và món yêu thích": ["Find your favourite broths and dishes", "選擇喜愛的湯底與餐點"],
   "Chọn chi nhánh, ngày và giờ": ["Choose a branch, date and time", "選擇分店、日期與時間"],
   "Thông tin liên hệ và chỉ đường": ["Contact information and directions", "聯絡資訊與交通指引"],
-  "Chat trực tuyến sắp ra mắt. Trong lúc chờ, bạn có thể dùng các lối tắt bên trên.": ["Live chat is coming soon. In the meantime, use the quick links above.", "線上客服即將推出，您可先使用上方快速連結。"],
+  "Trợ lý AI": ["AI assistant", "AI 助理"],
+  "FAQ – Câu hỏi thường gặp": ["FAQ – Frequently asked questions", "FAQ – 常見問題"],
+  "Bấm câu hỏi để điền vào ô nhập. Bạn có thể sửa trước khi gửi.": ["Choose a question to fill the input. You can edit it before sending.", "點選問題填入輸入框，您可在發送前修改。"],
+  "Bạn": ["You", "您"],
+  "Nội dung hỏi đáp": ["Chat messages", "對話內容"],
+  "Bạn có thể hỏi về menu, giá, giờ phục vụ và chính sách nhà hàng.": ["Ask about the menu, prices, opening hours and restaurant policies.", "您可以詢問菜單、價格、營業時間與餐廳規定。"],
+  "Không nêu chi nhánh, em sẽ trả lời cho cả ba nơi. Để đặt bàn, bạn vui lòng dùng trang Đặt bàn.": ["If you do not name a branch, I will cover all three. To book a table, please use the booking page.", "若未指定分店，我會提供三家分店的資訊。訂位請使用訂位頁面。"],
+  "Đang trả lời…": ["Preparing your answer…", "正在回覆…"],
+  "Nhập câu hỏi từ 1 đến 1.000 ký tự.": ["Enter a question of 1 to 1,000 characters.", "請輸入 1 至 1,000 個字元的問題。"],
+  "Bạn vui lòng đợi một phút rồi gửi thêm câu hỏi nhé.": ["Please wait a minute before sending another question.", "請稍等一分鐘再發送問題。"],
+  "Chưa gửi được câu hỏi. Vui lòng thử lại sau.": ["Unable to send your question. Please try again later.", "無法發送問題，請稍後再試。"],
   "Câu hỏi của bạn": ["Your question", "您的問題"],
-  "Chat sẽ sớm sẵn sàng…": ["Chat is coming soon…", "線上客服即將推出…"],
-  "Gửi câu hỏi (sắp ra mắt)": ["Send question (coming soon)", "送出問題（即將推出）"],
+  "Ví dụ: lẩu tứ xuyên giá bao nhiêu?": ["For example: how much is Sichuan hotpot?", "例如：四川麻辣鍋多少錢？"],
+  "Gửi câu hỏi": ["Send question", "發送問題"],
 };
 
 export function createTranslator(locale: Locale) {
