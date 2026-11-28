@@ -13,7 +13,6 @@ export default function AdminNav() {
       { href: "/admin", label: t("Đặt bàn") },
       { href: "/admin/feedback", label: t("Phản hồi khách hàng") },
       { href: "/admin/settings", label: t("Giờ nhận đặt bàn") },
-      { href: "/admin/rag", label: "Thử hỏi đáp" },
     ].map(({ href, label }) => (
       <Link key={href} href={href} aria-current={pathname === href ? "page" : undefined}>{label}</Link>
     ))}
