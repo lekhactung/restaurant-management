@@ -20,6 +20,7 @@ begin
   assert not has_table_privilege('service_role', 'public.feedback_tickets', 'DELETE'), 'Feedback must not be deleted by the application';
   assert has_column_privilege('service_role', 'public.feedback_tickets', 'status', 'UPDATE'), 'Server must be able to update feedback status';
   assert not has_column_privilege('service_role', 'public.feedback_tickets', 'content', 'UPDATE'), 'Customer feedback content must remain unchanged';
+  assert not has_column_privilege('service_role', 'public.feedback_tickets', 'customer_phone', 'UPDATE'), 'Customer feedback phone must remain unchanged';
 end;
 $$;
 
@@ -189,10 +190,11 @@ declare first_id uuid := gen_random_uuid(); second_id uuid := gen_random_uuid();
 begin
   insert into public.feedback_tickets (id, branch_id, dining_at, content)
   values (first_id, 'quan-7', now() - interval '1 day', 'Feedback test') returning ticket_number into first_number;
-  insert into public.feedback_tickets (id, branch_id, dining_at, staff_name, content)
-  values (second_id, 'tan-binh', now() - interval '1 day', 'Staff test', 'Second feedback') returning ticket_number into second_number;
+  insert into public.feedback_tickets (id, branch_id, dining_at, customer_phone, staff_name, content)
+  values (second_id, 'tan-binh', now() - interval '1 day', '+84909000000', 'Staff test', 'Second feedback') returning ticket_number into second_number;
   assert first_number <> second_number, 'Ticket numbers must be unique across branches';
-  assert (select status = 'new' and staff_name = '' from public.feedback_tickets where id = first_id), 'New feedback needs default status and optional staff';
+  assert (select status = 'new' and staff_name = '' and customer_phone = '' from public.feedback_tickets where id = first_id), 'New feedback needs default status and optional staff and phone';
+  assert (select customer_phone = '+84909000000' from public.feedback_tickets where id = second_id), 'Feedback must preserve the customer phone';
   insert into public.feedback_tickets (id, branch_id, dining_at, content)
   values (first_id, 'quan-7', now() - interval '1 day', 'Replacement') on conflict (id) do nothing;
   assert (select content = 'Feedback test' and ticket_number = first_number from public.feedback_tickets where id = first_id), 'Retry must preserve the original ticket';
@@ -212,6 +214,17 @@ begin
     update public.feedback_tickets set content = 'Edited' where id = first_id;
     raise exception 'Feedback content update permission was not enforced';
   exception when insufficient_privilege then null;
+  end;
+  begin
+    update public.feedback_tickets set customer_phone = '0909000001' where id = second_id;
+    raise exception 'Feedback phone update permission was not enforced';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    insert into public.feedback_tickets (id, branch_id, dining_at, content, customer_phone)
+    values (gen_random_uuid(), 'quan-7', now(), 'Invalid phone', 'not-a-phone');
+    raise exception 'Feedback phone constraint was not enforced';
+  exception when check_violation then null;
   end;
   begin
     insert into public.feedback_tickets (id, branch_id, dining_at, content) values (gen_random_uuid(), 'quan-7', now() + interval '1 day', 'Future dining');
