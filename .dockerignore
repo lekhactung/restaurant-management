@@ -23,7 +23,8 @@
 # Exclude private source documents even inside an included asset directory.
 **/*.pdf
 **/.env*
-**/rag/**
+# Exclude root source documents without removing the app/admin/rag route.
+/rag/**
 **/.rag/**
 **/tmp/**
 **/outputs/**
