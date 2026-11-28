@@ -33,7 +33,9 @@ for (const path of ["/", "/menu", "/menu?branch=tan-binh", "/menu?branch=tan-bin
     } else {
       assert.match(html, /aria-controls="customer-chat"/, `${path} must include the Q&A launcher`);
       assert.match(html, /<dialog\b[^>]*id="customer-chat"/, `${path} must include the chat dialog`);
-      assert.match(html, /id="customer-chat-question"[^>]*disabled/, "Chat input must stay disabled until the backend is connected");
+      assert.match(html, /FAQ – Câu hỏi thường gặp/, "Public chat must include the FAQ section");
+      assert.match(html, /<input\b(?=[^>]*id="customer-chat-question")(?=[^>]*maxLength="1000")[^>]*>/, "Chat must accept bounded customer questions");
+      assert.doesNotMatch(html, /<input\b(?=[^>]*id="customer-chat-question")(?=[^>]*\bdisabled)[^>]*>/, "The connected chat input must be enabled");
     }
     if (path === "/") {
       assert.match(html, /id="ban-do"/, "The homepage must include the map section");
