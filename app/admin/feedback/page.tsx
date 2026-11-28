@@ -57,6 +57,7 @@ async function FeedbackContent({ searchParams }: AdminFeedbackProps) {
         <dl className="request-details">
           <div><dt>{t("Chi nhánh")}</dt><dd>{getBranch(ticket.branch_id)?.name}</dd></div>
           <div><dt>{t("Thời gian dùng bữa")}</dt><dd><time dateTime={ticket.dining_at}>{formatTime(ticket.dining_at)}</time></dd></div>
+          <div><dt>{t("Số điện thoại")}</dt><dd>{ticket.customer_phone ? <a href={`tel:${ticket.customer_phone}`}>{ticket.customer_phone}</a> : t("Không cung cấp")}</dd></div>
           <div><dt>{t("Tên nhân viên phụ trách")}</dt><dd>{ticket.staff_name || t("Không cung cấp")}</dd></div>
           <div><dt>{t("Ngày tiếp nhận")}</dt><dd><time dateTime={ticket.created_at}>{formatTime(ticket.created_at)}</time></dd></div>
         </dl>
