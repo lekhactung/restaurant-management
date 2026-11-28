@@ -47,8 +47,8 @@ test("static FAQ answers cover every question and preserve confirmed prices and 
   assert.equal(questions.length, 102);
   assert.deepEqual(Object.keys(faqAnswers).sort(), [...questions].sort());
   for (const question of questions) assert.ok(faqAnswers[question].trim().length >= 20, question);
-  assert.match(faqAnswers["lau laksa tan binh gia bao nhieu?"], /129\.000/);
-  assert.doesNotMatch(faqAnswers["lau laksa tan binh gia bao nhieu?"], /159\.000/);
+  assert.match(faqAnswers["Lẩu Laksa Tân Bình giá bao nhiêu?"], /129\.000/);
+  assert.doesNotMatch(faqAnswers["Lẩu Laksa Tân Bình giá bao nhiêu?"], /159\.000/);
   assert.match(faqAnswers["Hóa đơn được xuất trong ngày hay sau 3–5 ngày?"], /xuất trong ngày.*email.*3–5 ngày/);
   assert.match(faqAnswers["Đặt bàn đúng 20 người có phải đặt cọc không?"], /Không thuộc.*trên 20 người/);
   assert.match(faqAnswers["Đặt bàn 21 người phải cọc bao nhiêu?"], /500\.000.*24 giờ/);
