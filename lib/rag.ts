@@ -1,6 +1,9 @@
 import { ragKnowledge } from "../data/rag-knowledge";
 import { ragMenuAliases, ragMenuItems } from "../data/rag-menu";
 import { ragTanBinhMenuItems } from "../data/rag-menu-tan-binh";
+import { ragQuestionGroups } from "../data/rag-questions";
+import { customerFaqQuestions } from "../data/chat-faq";
+import { createTranslator } from "./i18n";
 import { normalizeVietnamese as normalize, vietnameseSearchTokens as tokens } from "./vietnamese-search";
 import { detectRagLanguage, englishIngredientList, englishMenuName, englishMenuVariant, ragSearchText, type RagLanguage } from "./rag-language";
 
@@ -11,6 +14,7 @@ const branchNames = [
 ];
 
 const menuCatalog = [...ragMenuItems, ...ragTanBinhMenuItems];
+const faqQuestions = [...new Set([...ragQuestionGroups.flatMap(group => group.questions.map(item => item.question)), ...customerFaqQuestions])];
 const menuText = (text: string) => normalize(text).replace(/[^a-z0-9]+/g, " ").trim();
 
 export type RagSource = {
@@ -25,7 +29,7 @@ export function detectBranches(question: string) {
   return branchNames.filter(branch => branch.pattern.test(text));
 }
 
-export function searchKnowledge(question: string, branchId: string, language = detectRagLanguage(question)): RagSource[] {
+export function searchKnowledge(question: string, branchId: string, language = detectRagLanguage(question), queryLanguage = language): RagSource[] {
   if (!["quan-7", "binh-tan", "tan-binh"].includes(branchId)) throw new Error("Invalid branch");
   const normalized = normalize(question).replace(/[’‘]/g, "'");
   if (detectBranches(question).some(branch => branch.id !== branchId)) return [];
@@ -98,7 +102,7 @@ export function searchKnowledge(question: string, branchId: string, language = d
   if (/\b(gia|bao nhieu tien|bao nhieu dong)\b/.test(normalized) && /(lau|mon|combo|thit|rau|hai san)/.test(normalized)
     && !/(chung|phu phi|vat|thue|ngay le|dat ban|giam gia|uu dai|khuyen mai)/.test(normalized)) return [];
   const queryTextForKnowledge = branchNames.reduce((text, branch) => text.replace(branch.pattern, " "), normalized);
-  const query = tokens(language === "en" ? ragSearchText(queryTextForKnowledge) : queryTextForKnowledge);
+  const query = tokens(queryLanguage === "en" ? ragSearchText(queryTextForKnowledge) : queryTextForKnowledge);
   const documents = ragKnowledge.filter(document => document.branchIds.includes(branchId));
   const indexed = documents.map(document => ({ document, words: tokens(`${document.title} ${document.keywords} ${document.content}`) }));
   // ponytail: lexical retrieval for the small approved corpus; add embeddings when paraphrase evaluation requires them.
@@ -119,11 +123,14 @@ export function searchKnowledge(question: string, branchId: string, language = d
 }
 
 export function retrieveQuestionSources(question: string, preferredLanguage: RagLanguage = "vi") {
-  const language = detectRagLanguage(question, preferredLanguage);
-  const detected = detectBranches(question);
+  // Translated FAQ copy keeps the original retrieval intent and branch scope.
+  const t = createTranslator(preferredLanguage);
+  const sourceQuestion = faqQuestions.find(original => t(original) === question) ?? question;
+  const language = sourceQuestion !== question ? preferredLanguage : detectRagLanguage(question, preferredLanguage);
+  const detected = detectBranches(sourceQuestion);
   const branches = (detected.length ? detected : branchNames).map(({ id, name }) => ({ id, name }));
-  const searchQuestion = branchNames.reduce((text, branch) => text.replace(branch.pattern, " "), normalize(question).replace(/[.-]/g, " "));
-  const matches = branches.flatMap(branch => searchKnowledge(searchQuestion, branch.id, language));
+  const searchQuestion = branchNames.reduce((text, branch) => text.replace(branch.pattern, " "), normalize(sourceQuestion).replace(/[.-]/g, " "));
+  const matches = branches.flatMap(branch => searchKnowledge(searchQuestion, branch.id, language, sourceQuestion !== question ? "vi" : language));
   const uniqueSources = new Map<string, typeof matches[number]>();
   for (const source of matches) {
     const existing = uniqueSources.get(source.id);
