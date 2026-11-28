@@ -14,7 +14,7 @@ export default function FeedbackForm({ requestId, latestDiningAt, initialBranchI
 }) {
   const { t } = useI18n();
   const [result, formAction, pending] = useActionState(submitFeedback, {});
-  const [details, setDetails] = useState({ branchId: initialBranchId ?? "", diningAt: "", staffName: "", content: "" });
+  const [details, setDetails] = useState({ branchId: initialBranchId ?? "", diningAt: "", customerPhone: "", staffName: "", content: "" });
   const branch = getBranch(details.branchId);
   const update = (field: keyof typeof details, value: string) => setDetails(current => ({ ...current, [field]: value }));
 
@@ -43,6 +43,10 @@ export default function FeedbackForm({ requestId, latestDiningAt, initialBranchI
         <input className="field-input" type="datetime-local" name="diningAt" required max={latestDiningAt}
           value={details.diningAt} onChange={event => update("diningAt", event.target.value)} aria-describedby="feedback-time-hint" />
         <span className="field-hint" id="feedback-time-hint">{t("Ngày và giờ dùng bữa theo giờ Việt Nam.")}</span>
+      </label>
+      <label className="field-label">{t("Số điện thoại")} <span className="field-optional">{t("(không bắt buộc)")}</span>
+        <input className="field-input" type="tel" name="customerPhone" autoComplete="tel" maxLength={30}
+          value={details.customerPhone} onChange={event => update("customerPhone", event.target.value)} />
       </label>
       <label className="field-label">{t("Tên nhân viên phụ trách")} <span className="field-optional">{t("(không bắt buộc)")}</span>
         <input className="field-input" name="staffName" maxLength={100} value={details.staffName} onChange={event => update("staffName", event.target.value)} />
