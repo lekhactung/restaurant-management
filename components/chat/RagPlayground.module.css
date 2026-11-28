@@ -1,0 +1,14 @@
+.layout { display: grid; grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr); gap: 36px; }
+.notice { padding: 16px; border: 1px solid #d3c4ae; background: #fbf6ed; line-height: 1.7; margin-bottom: 24px; }
+.response { margin-top: 28px; overflow-wrap: anywhere; }
+.response h2, .examples h2 { font-size: 1.25rem; margin-bottom: 16px; }
+.response details { padding: 14px 0; border-bottom: 1px solid #d3c4ae; }
+.response summary { cursor: pointer; font-weight: 600; }
+.response p { margin-block: 12px; line-height: 1.8; }
+.answer { padding: 20px; background: #f4eee5; white-space: pre-wrap; }
+.examples button { display: block; width: 100%; padding: 14px; margin-bottom: 10px; border: 1px solid #d3c4ae; background: transparent; color: inherit; text-align: left; cursor: pointer; font: inherit; line-height: 1.5; }
+.examples p { line-height: 1.7; margin-bottom: 16px; }
+.topic { margin-bottom: 20px; }
+.examples button:hover { background: #f4eee5; }
+.examples button:focus-visible, .response summary:focus-visible { outline: 2px solid #734529; outline-offset: 3px; }
+@media (max-width: 760px) { .layout { grid-template-columns: 1fr; gap: 24px; } }
