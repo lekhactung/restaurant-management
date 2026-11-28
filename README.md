@@ -67,4 +67,6 @@ Trang admin dùng [RPC gộp dashboard](supabase/migrations/20261124154509_admin
 
 File `vercel.json` đặt Vercel Functions ở Sydney (`syd1`), cùng vùng với Supabase hiện tại (`ap-southeast-2`), nhằm giảm độ trễ server–database. Cấu hình có hiệu lực sau deploy, không làm kết nối Supabase từ máy local nhanh hơn. Nếu chuyển database sang vùng khác, cập nhật vùng Vercel tương ứng. Đo ngày 24/11/2026 từ máy local, trung vị 5 lượt sau khi làm nóng kết nối: phần xác thực và lấy dữ liệu trang đặt bàn giảm từ 801 ms xuống 425 ms; đây là thời gian truy vấn, không phải toàn bộ thời gian hiển thị trang.
 
+Khách mở **FAQ** trên thanh điều hướng để xem `/faq`, sử dụng toàn bộ câu hỏi và 13 chủ đề trong `data/rag-questions.ts`. Trang hỗ trợ tìm kiếm có/không dấu và lọc chủ đề; mở một câu hỏi để lấy câu trả lời qua cùng server action với hỏi đáp công khai. Câu trả lời được giữ trong lần xem trang để đóng/mở hoặc lọc lại không gửi thêm request. Giới hạn lượt hỏi và thông tin theo chi nhánh tiếp tục dùng chung với hệ thống hỏi đáp.
+
 GitHub Actions chạy lint, kiểm tra luồng dữ liệu, schema PostgreSQL và build/smoke test production trên pull request. Sau khi push `main` và kiểm tra thành công, pipeline phát hành Docker image lên GHCR. Xem [cấu hình và triển khai](docs/deployment.md).

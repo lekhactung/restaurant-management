@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { setTimeout } from "node:timers/promises";
+import { ragQuestionGroups } from "../data/rag-questions.ts";
 
 const baseUrl = new URL(process.env.SMOKE_BASE_URL || "http://127.0.0.1:3000");
 // Local CI intentionally has no database credentials; configured or remote servers must render the form.
@@ -23,19 +24,29 @@ while (Date.now() < deadline) {
 }
 assert.ok(ready, `Production server did not become ready at ${baseUrl.origin}`);
 
-for (const path of ["/", "/menu", "/menu?branch=tan-binh", "/menu?branch=tan-binh&page=16", "/booking", "/booking?branch=tan-binh", "/feedback", "/feedback?branch=tan-binh", "/admin", "/admin/settings", "/admin/feedback", "/admin/rag", "/logo.svg", "/menu/01.webp", "/menu/tan-binh/01.webp", "/menu/tan-binh/16.webp", "/_next/image?url=%2Fhotpot.webp&w=640&q=75", "/_next/image?url=%2Fmenu%2Ftan-binh%2F08.webp&w=1080&q=75"]) {
+for (const path of ["/", "/menu", "/menu?branch=tan-binh", "/menu?branch=tan-binh&page=16", "/faq", "/booking", "/booking?branch=tan-binh", "/feedback", "/feedback?branch=tan-binh", "/admin", "/admin/settings", "/admin/feedback", "/admin/rag", "/logo.svg", "/menu/01.webp", "/menu/tan-binh/01.webp", "/menu/tan-binh/16.webp", "/_next/image?url=%2Fhotpot.webp&w=640&q=75", "/_next/image?url=%2Fmenu%2Ftan-binh%2F08.webp&w=1080&q=75"]) {
   const response = await fetch(new URL(path, baseUrl), { signal: AbortSignal.timeout(30_000) });
   assert.equal(response.status, 200, `${path} must return HTTP 200`);
-  if (["/", "/menu", "/booking", "/feedback", "/admin", "/admin/settings", "/admin/feedback", "/admin/rag"].includes(new URL(path, baseUrl).pathname)) {
+  if (["/", "/menu", "/faq", "/booking", "/feedback", "/admin", "/admin/settings", "/admin/feedback", "/admin/rag"].includes(new URL(path, baseUrl).pathname)) {
     const html = await response.text();
     if (path.startsWith("/admin")) {
       assert.doesNotMatch(html, /id="customer-chat"/, "The customer chat must not appear in admin");
     } else {
+      assert.match(html, /<a\b[^>]*href="\/faq"/, "Public navigation must link to FAQ");
       assert.match(html, /aria-controls="customer-chat"/, `${path} must include the Q&A launcher`);
       assert.match(html, /<dialog\b[^>]*id="customer-chat"/, `${path} must include the chat dialog`);
       assert.match(html, /FAQ – Câu hỏi thường gặp/, "Public chat must include the FAQ section");
       assert.match(html, /<input\b(?=[^>]*id="customer-chat-question")(?=[^>]*maxLength="1000")[^>]*>/, "Chat must accept bounded customer questions");
       assert.doesNotMatch(html, /<input\b(?=[^>]*id="customer-chat-question")(?=[^>]*\bdisabled)[^>]*>/, "The connected chat input must be enabled");
+    }
+    if (path === "/faq") {
+      assert.match(html, /<a\b(?=[^>]*href="\/faq")(?=[^>]*aria-current="page")[^>]*>/, "FAQ navigation must be marked as the current page");
+      assert.match(html, /id="faq-search"/, "FAQ must include question search");
+      assert.match(html, /id="faq-topic"/, "FAQ must include topic filtering");
+      for (const group of ragQuestionGroups) {
+        assert.ok(html.includes(`id="faq-${group.id}"`), `FAQ must include topic ${group.id}`);
+        for (const { question } of group.questions) assert.ok(html.includes(question), `FAQ must include ${question}`);
+      }
     }
     if (path === "/") {
       assert.match(html, /id="ban-do"/, "The homepage must include the map section");
@@ -67,11 +78,11 @@ for (const path of ["/", "/menu", "/menu?branch=tan-binh", "/menu?branch=tan-bin
 
 // Exercise request-time localization, including reused URLs and invalid-cookie fallback.
 for (const [language, expected] of [
-  ["en", { home: "Taiwanese hotpot,", booking: "Request a table online", menu: "Tân Bình menu", admin: "Admin sign in", settings: "Booking hours", feedback: "Complaints, reviews and suggestions" }],
-  ["zh-TW", { home: "台灣火鍋，", booking: "線上訂位", menu: "Tân Bình 菜單", admin: "管理員登入", settings: "訂位時間設定", feedback: "反映問題、評價與建議" }],
-  ["invalid", { home: "Lẩu Đài Loan,", booking: "Giữ bàn trực tuyến", menu: "Thực đơn Tân Bình", admin: "Đăng nhập quản trị", settings: "Giờ nhận đặt bàn", feedback: "Phản ánh, đánh giá và góp ý" }],
+  ["en", { home: "Taiwanese hotpot,", booking: "Request a table online", menu: "Tân Bình menu", faq: "Frequently asked questions", admin: "Admin sign in", settings: "Booking hours", feedback: "Complaints, reviews and suggestions" }],
+  ["zh-TW", { home: "台灣火鍋，", booking: "線上訂位", menu: "Tân Bình 菜單", faq: "常見問題", admin: "管理員登入", settings: "訂位時間設定", feedback: "反映問題、評價與建議" }],
+  ["invalid", { home: "Lẩu Đài Loan,", booking: "Giữ bàn trực tuyến", menu: "Thực đơn Tân Bình", faq: "Câu hỏi thường gặp", admin: "Đăng nhập quản trị", settings: "Giờ nhận đặt bàn", feedback: "Phản ánh, đánh giá và góp ý" }],
 ]) {
-  for (const [path, key] of [["/", "home"], ["/booking?branch=tan-binh", "booking"], ["/menu?branch=tan-binh", "menu"], ["/admin", "admin"], ["/admin/settings", "settings"], ["/feedback?branch=tan-binh", "feedback"], ["/admin/feedback", "admin"]]) {
+  for (const [path, key] of [["/", "home"], ["/booking?branch=tan-binh", "booking"], ["/menu?branch=tan-binh", "menu"], ["/faq", "faq"], ["/admin", "admin"], ["/admin/settings", "settings"], ["/feedback?branch=tan-binh", "feedback"], ["/admin/feedback", "admin"]]) {
     const response = await fetch(new URL(path, baseUrl), { headers: { Cookie: `lsm-language=${language}` }, signal: AbortSignal.timeout(30_000) });
     assert.equal(response.status, 200);
     const html = (await response.text()).replace(/<!--[\s\S]*?-->/g, "");

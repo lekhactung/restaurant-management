@@ -4,5 +4,6 @@ export const navLinks = [
   { label: "Giới thiệu", href: "/#gioi-thieu" },
   { label: "Liên hệ", href: "/#lien-he" },
   { label: "Bản đồ", href: "/#ban-do" },
+  { label: "FAQ", href: "/faq" },
   { label: "Góp ý", href: "/feedback" },
 ];
