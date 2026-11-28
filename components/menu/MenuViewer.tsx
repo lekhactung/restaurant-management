@@ -43,16 +43,14 @@ function MenuPages({ initialPage, branch }: { initialPage: number; branch: Branc
   const pages = isTanBinh ? tanBinhMenuPages : menuPages;
   const menuGroups = isTanBinh ? tanBinhGroups : groups;
   const dimensions = isTanBinh ? { width: 1600, height: 2400 } : { width: 1273, height: 1800 };
-  const [groupIndex, setGroupIndex] = useState(0);
-  const [start, setStart] = useState(initialPage % 2 === 0 ? initialPage - 1 : initialPage);
-  const [mobilePage, setMobilePage] = useState(initialPage);
+  const [page, setPage] = useState(initialPage);
   const currentPage = useRef(initialPage);
   const layout = useRef({ width: 0, mobile: false });
   const carousel = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(initialPage);
   const dialog = useRef<HTMLDialogElement>(null);
-  const group = menuGroups[groupIndex];
-  const end = Math.min(start + 1, group.to);
+  const groupIndex = Math.max(0, menuGroups.findIndex(({ from, to }, index) => index > 0 && page >= from && page <= to));
+  const end = Math.min(page + 1, pages.length);
 
   useLayoutEffect(() => {
     const strip = carousel.current;
@@ -66,7 +64,6 @@ function MenuPages({ initialPage, branch }: { initialPage: number; branch: Branc
         if (first && target) strip.scrollTo({ left: target.offsetLeft - first.offsetLeft, behavior: "auto" });
       } else {
         strip.scrollTo({ left: 0, behavior: "auto" });
-        setStart(group.from + Math.floor((currentPage.current - group.from) / 2) * 2);
       }
     };
     alignPage();
@@ -92,14 +89,18 @@ function MenuPages({ initialPage, branch }: { initialPage: number; branch: Branc
       strip.removeEventListener("touchstart", rememberTouch);
       strip.removeEventListener("touchmove", containEdgeSwipe);
     };
-  }, [group.from]);
+  }, []);
 
   function updatePage(page: number) {
     currentPage.current = page;
-    setMobilePage(page);
+    setPage(page);
   }
 
   function scrollToPage(page: number) {
+    if (!window.matchMedia("(max-width: 760px)").matches) {
+      updatePage(page);
+      return;
+    }
     const strip = carousel.current;
     const first = strip?.firstElementChild as HTMLElement | null;
     const target = strip?.querySelector<HTMLElement>(`[data-page="${page}"]`);
@@ -115,23 +116,18 @@ function MenuPages({ initialPage, branch }: { initialPage: number; branch: Branc
       <div className="filter-list menu-filters" role="group" aria-label={t("Nhóm món")}>
         {menuGroups.map(({ name, from }, index) => (
           <button className="filter-button" key={name} type="button" aria-pressed={groupIndex === index}
-            onClick={() => {
-              updatePage(from);
-              setGroupIndex(index);
-              setStart(from);
-              carousel.current?.scrollTo({ left: 0, behavior: "auto" });
-            }}>
+            onClick={() => scrollToPage(from)}>
             {t(name)}
           </button>
         ))}
       </div>
 
       <nav className="menu-swipe-controls" aria-label={t("Phân trang thực đơn")}>
-        <button className="btn-border" type="button" aria-label={t("Trước")} disabled={mobilePage === group.from} onClick={() => scrollToPage(mobilePage - 1)}>
+        <button className="btn-border" type="button" aria-label={t("Trước")} disabled={page === 1} onClick={() => scrollToPage(page - 1)}>
           <span aria-hidden="true">←</span>
         </button>
-        <p role="status" aria-live="polite" aria-atomic="true">{t("Trang {page}", { page: mobilePage })} / {pages.length}</p>
-        <button className="btn-border" type="button" aria-label={t("Tiếp")} disabled={mobilePage === group.to} onClick={() => scrollToPage(mobilePage + 1)}>
+        <p role="status" aria-live="polite" aria-atomic="true">{t("Trang {page}", { page })} / {pages.length}</p>
+        <button className="btn-border" type="button" aria-label={t("Tiếp")} disabled={page === pages.length} onClick={() => scrollToPage(page + 1)}>
           <span aria-hidden="true">→</span>
         </button>
       </nav>
@@ -143,24 +139,25 @@ function MenuPages({ initialPage, branch }: { initialPage: number; branch: Branc
         const first = strip.firstElementChild as HTMLElement | null;
         const second = first?.nextElementSibling as HTMLElement | null;
         const step = first && second ? second.offsetLeft - first.offsetLeft : first?.offsetWidth;
-        if (step) updatePage(Math.max(group.from, Math.min(group.to, group.from + Math.round(strip.scrollLeft / step))));
+        if (step) updatePage(Math.max(1, Math.min(pages.length, 1 + Math.round(strip.scrollLeft / step))));
       }}>
-        {Array.from({ length: group.to - group.from + 1 }, (_, index) => group.from + index).map((number) => (
-          <button key={number} data-page={number} className={`menu-sheet${number < start || number > end ? " menu-sheet-extra" : ""}`} type="button" aria-label={t("Phóng to trang {page} · {title}", { page: number, title: t(pages[number - 1]) })}
+        {pages.map((title, index) => {
+          const number = index + 1;
+          return <button key={number} data-page={number} className={`menu-sheet${number < page || number > end ? " menu-sheet-extra" : ""}`} type="button" aria-label={t("Phóng to trang {page} · {title}", { page: number, title: t(title) })}
             onClick={() => { setZoom(number); dialog.current?.showModal(); }}>
             <Image src={menuImage(number, branch.id)} alt="" {...dimensions} draggable={false}
               sizes="(max-width: 760px) 92vw, (max-width: 1260px) 45vw, 560px" />
-            <span><span>{String(number).padStart(2, "0")} · {t(pages[number - 1])}</span><span aria-hidden="true">⤢</span></span>
-          </button>
-        ))}
+            <span><span>{String(number).padStart(2, "0")} · {t(title)}</span><span aria-hidden="true">⤢</span></span>
+          </button>;
+        })}
       </div>
 
       <nav className="menu-pagination" aria-label={t("Phân trang thực đơn")}>
-        <button className="btn-border" type="button" disabled={start === group.from} onClick={() => { updatePage(start - 2); setStart(start - 2); }}>
+        <button className="btn-border" type="button" disabled={page === 1} onClick={() => updatePage(Math.max(1, page - 2))}>
           <span aria-hidden="true">← </span>{t("Trước")}
         </button>
-        <p aria-live="polite">{t("Trang {page}", { page: `${start}${end > start ? `–${end}` : ""}` })} / {pages.length}</p>
-        <button className="btn-border" type="button" disabled={end === group.to} onClick={() => { updatePage(end + 1); setStart(end + 1); }}>
+        <p aria-live="polite">{t("Trang {page}", { page: `${page}${end > page ? `–${end}` : ""}` })} / {pages.length}</p>
+        <button className="btn-border" type="button" disabled={end === pages.length} onClick={() => updatePage(end + 1)}>
           {t("Tiếp")}<span aria-hidden="true"> →</span>
         </button>
       </nav>
