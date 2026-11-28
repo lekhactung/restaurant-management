@@ -15,3 +15,10 @@ export function getBranch(id: unknown) {
 }
 
 export const bookingHours = { opens: 10, closes: 21 };
+
+export const fanpages = [
+  { name: "Quận 7 & Bình Tân", url: "https://www.facebook.com/profile.php?id=61573981147012" },
+  { name: "Tân Bình", url: "https://www.facebook.com/profile.php?id=61590250928797" },
+] as const;
+
+export const zaloOaUrl = "https://zalo.me/0833276363";
