@@ -83,9 +83,10 @@ export async function generateRagAnswer(question: string, branchName: string, so
     if (!result.source_ids.length) return { answer: ragMissingAnswer[language], sources: [], mode: "no-source" };
     const ids = result.source_ids;
     const answer = result.answer.trim();
-    // Menu names and branch names may stay Vietnamese; ingredient explanations must be translated.
-    const untranslatedMenu = sources.some(source => source.answerFacts) && hasUntranslatedAnswerText(answer, sources.map(source => source.title));
-    if (language === "en" && (detectRagLanguage(answer, "en") !== "en" || untranslatedMenu)) return fallback("Gemini chưa trả lời đúng ngôn ngữ. Đang trả lời từ dữ liệu đã xác nhận.");
+    // Proper names may stay Vietnamese; explanations must use the requested language.
+    const untranslatedText = hasUntranslatedAnswerText(answer, sources.map(source => source.title));
+    if (detectRagLanguage(answer, language) !== language || (language !== "vi" && untranslatedText)
+      || (language === "zh-TW" && !/\p{Script=Han}/u.test(answer))) return fallback("Gemini chưa trả lời đúng ngôn ngữ. Đang trả lời từ dữ liệu đã xác nhận.");
     const citedSources = sources.filter(source => ids.includes(source.id));
     const missingBranch = branches.some(branch => {
       const hasSource = sources.some(source => source.branchIds.includes(branch.id));
