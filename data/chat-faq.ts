@@ -2,7 +2,7 @@
 export const customerFaqQuestions = [
   "Nhà hàng nhận khách vào những giờ nào?",
   "Cho mình xin hotline của cả ba chi nhánh.",
-  "Lẩu tứ xuyên giá bao nhiêu?",
+  "Lẩu Tứ Xuyên giá bao nhiêu?",
   "Giá menu đã gồm VAT chưa?",
   "Đặt cọc cho đoàn đông được tính thế nào?",
   "Phí dùng chung lẩu cho người lớn là bao nhiêu?",
