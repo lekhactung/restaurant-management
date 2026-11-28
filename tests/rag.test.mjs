@@ -10,7 +10,7 @@ registerHooks({ resolve(specifier, context, nextResolve) {
   };
   if (specifier === "next/headers") return { url: "data:text/javascript,export const cookies = async () => globalThis.ragCookies ?? { get: () => undefined }; export const headers = async () => globalThis.ragHeaders ?? new Headers();", shortCircuit: true };
   if (specifier.startsWith("@/")) return nextResolve(new URL(`../${specifier.slice(2)}.ts`, import.meta.url).href, context);
-  if (["/data/rag-knowledge", "/rag-menu", "/rag-menu-tan-binh", "/vietnamese-search", "/data/vietnamese-stopwords", "/system-instruction", "/rag-language"].some(path => specifier.endsWith(path))) return nextResolve(`${specifier}.ts`, context);
+  if (["/data/rag-knowledge", "/rag-menu", "/rag-menu-tan-binh", "/data/rag-questions", "/data/chat-faq", "/i18n", "/vietnamese-search", "/data/vietnamese-stopwords", "/system-instruction", "/rag-language"].some(path => specifier.endsWith(path))) return nextResolve(`${specifier}.ts`, context);
   return nextResolve(specifier, context);
 } });
 
@@ -22,9 +22,12 @@ const { detectBranches } = await import("../lib/rag.ts");
 const { retrieveQuestionSources } = await import("../lib/rag.ts");
 const { generateRagAnswer } = await import("../lib/gemini-rag.ts");
 const { ragQuestionGroups } = await import("../data/rag-questions.ts");
+const { faqAnswers } = await import("../data/faq-answers.ts");
+const { faqAnswerTranslations } = await import("../data/faq-answer-translations.ts");
 const { ragMenuItems } = await import("../data/rag-menu.ts");
 const { ragTanBinhMenuItems } = await import("../data/rag-menu-tan-binh.ts");
 const { customerFaqQuestions } = await import("../data/chat-faq.ts");
+const { createTranslator, locales, messages } = await import("../lib/i18n.ts");
 const { detectRagLanguage, englishIngredientList, englishMenuName } = await import("../lib/rag-language.ts");
 const originalGeminiEnv = { GEMINI_API_KEY: process.env.GEMINI_API_KEY, GEMINI_MODEL: process.env.GEMINI_MODEL };
 beforeEach(() => {
@@ -37,6 +40,20 @@ afterEach(() => {
     if (value === undefined) delete process.env[key]; else process.env[key] = value;
   }
   delete globalThis.ragGeminiMock;
+});
+
+test("static FAQ answers cover every question and preserve confirmed prices and policy boundaries", () => {
+  const questions = ragQuestionGroups.flatMap(group => group.questions.map(({ question }) => question));
+  assert.equal(questions.length, 102);
+  assert.deepEqual(Object.keys(faqAnswers).sort(), [...questions].sort());
+  for (const question of questions) assert.ok(faqAnswers[question].trim().length >= 20, question);
+  assert.match(faqAnswers["lau laksa tan binh gia bao nhieu?"], /129\.000/);
+  assert.doesNotMatch(faqAnswers["lau laksa tan binh gia bao nhieu?"], /159\.000/);
+  assert.match(faqAnswers["Hóa đơn được xuất trong ngày hay sau 3–5 ngày?"], /xuất trong ngày.*email.*3–5 ngày/);
+  assert.match(faqAnswers["Đặt bàn đúng 20 người có phải đặt cọc không?"], /Không thuộc.*trên 20 người/);
+  assert.match(faqAnswers["Đặt bàn 21 người phải cọc bao nhiêu?"], /500\.000.*24 giờ/);
+  assert.match(faqAnswers["Bé cao đúng 110 cm dùng chung lẩu có mất phí không?"], /Không\. Trẻ cao đúng 110 cm.*miễn phí/);
+  assert.match(faqAnswers["Trẻ cao 111 cm dùng chung lẩu tính phí thế nào?"], /39\.000.*VAT 8%/);
 });
 
 test("suggested questions retrieve the intended sources for each requested branch", () => {
@@ -62,6 +79,70 @@ test("customer FAQ questions retrieve the intended public facts for every branch
     const scope = retrieveQuestionSources(question);
     for (const id of expected[index]) assert.ok(scope.sources.some(source => source.id === id), `${question}: ${id}`);
     for (const branch of scope.branches) assert.ok(scope.sources.some(source => source.primaryBranchIds.includes(branch.id) && expected[index].includes(source.id)), `${question}: ${branch.name}`);
+  }
+});
+
+test("every FAQ question is translated and retains its sources and branch scope in each language", () => {
+  const questions = [...new Set([...ragQuestionGroups.flatMap(group => group.questions.map(item => item.question)), ...customerFaqQuestions])];
+  for (const locale of locales.filter(locale => locale !== "vi")) {
+    const t = createTranslator(locale);
+    for (const group of ragQuestionGroups) assert.notEqual(t(group.label), group.label, `${locale}: ${group.label}`);
+    for (const question of questions) {
+      assert.ok(messages[question], `Missing FAQ translation: ${question}`);
+      assert.notEqual(t(question), question, `${locale}: ${question}`);
+      const original = retrieveQuestionSources(question);
+      const translated = retrieveQuestionSources(t(question), locale);
+      assert.equal(translated.language, locale, `${locale}: ${question}`);
+      assert.deepEqual(translated.branches, original.branches, `${locale}: ${question}`);
+      assert.deepEqual(translated.sources.map(source => source.id), original.sources.map(source => source.id), `${locale}: ${question}`);
+      assert.deepEqual(translated.sources.map(source => source.primaryBranchIds), original.sources.map(source => source.primaryBranchIds), `${locale}: ${question}`);
+    }
+    const placeholder = t("Ví dụ: hóa đơn, đặt cọc, trẻ em…");
+    assert.doesNotMatch(placeholder, /hóa đơn|đặt cọc|trẻ em/);
+  }
+  assert.equal(createTranslator("en")("1 câu hỏi"), "1 question");
+  assert.equal(createTranslator("en")("{count} câu hỏi", { count: 2 }), "2 questions");
+});
+
+test("static FAQ answers are complete in English and Traditional Chinese", () => {
+  assert.deepEqual(Object.keys(faqAnswerTranslations).sort(), Object.keys(faqAnswers).sort());
+  for (const [question, original] of Object.entries(faqAnswers)) {
+    for (const locale of ["en", "zh-TW"]) {
+      const answer = faqAnswerTranslations[question][locale === "en" ? 0 : 1];
+      assert.ok(answer.trim().length >= 20, `${locale}: ${question}`);
+      assert.notEqual(answer, original, `${locale}: ${question}`);
+      if (locale === "zh-TW") assert.match(answer, /\p{Script=Han}/u, question);
+    }
+  }
+  assert.match(faqAnswerTranslations["Đặt bàn 21 người phải cọc bao nhiêu?"][0], /500,000 VND.*24 hours/);
+  assert.match(faqAnswerTranslations["Bé cao đúng 110 cm dùng chung lẩu có mất phí không?"][0], /exactly 110 cm.*free/);
+  assert.match(faqAnswerTranslations["Hóa đơn được xuất trong ngày hay sau 3–5 ngày?"][1], /當天.*3–5 天/);
+});
+
+test("localized FAQ requests use the selected response language and reject wrong-language provider replies", async t => {
+  t.mock.method(Date, "now", () => 1_799_999_880_000);
+  t.after(() => { delete globalThis.ragCookies; });
+  process.env.GEMINI_API_KEY = "test-faq-language-key";
+  const question = "Nhà hàng có xuất hóa đơn điện tử không?";
+  for (const [locale, answer, incorrect] of [
+    ["en", "Quận 7, Bình Tân and Tân Bình: Electronic invoices are issued on the dining day.", "Quận 7, Bình Tân and Tân Bình: Hóa đơn được xuất trong ngày."],
+    ["zh-TW", "Quận 7、Bình Tân、Tân Bình：三家分店均可於用餐當天開立電子發票。", "Quận 7, Bình Tân and Tân Bình: Electronic invoices are issued on the dining day."],
+  ]) {
+    globalThis.ragCookies = { get: name => name === "lsm-language" ? { value: locale } : undefined };
+    const localized = createTranslator(locale)(question);
+    globalThis.ragGeminiMock = (_options, params) => {
+      const input = JSON.parse(params.input);
+      assert.equal(input.question, localized);
+      assert.equal(input.response_language, locale);
+      assert.ok(input.sources.some(source => source.id === "invoice"));
+      return { status: "completed", output_text: JSON.stringify({ answer, source_ids: ["invoice"] }) };
+    };
+    assert.equal((await askCustomerChat(localized)).answer, answer);
+    globalThis.ragGeminiMock = () => ({ status: "completed", output_text: JSON.stringify({ answer: incorrect, source_ids: ["invoice"] }) });
+    const rejected = await askCustomerChat(localized);
+    assert.notEqual(rejected.answer, incorrect);
+    assert.doesNotMatch(rejected.answer, /Hóa đơn|xuất trong ngày/);
+    if (locale === "zh-TW") assert.match(rejected.answer, /\p{Script=Han}/u);
   }
 });
 
@@ -328,36 +409,16 @@ test("answers preserve boundary facts and fall back on unrelated questions", () 
   assert.match(searchKnowledge("Hotline", "tan-binh")[0].content, /0886146363/);
 });
 
-test("server action requires authentication and derives the public branch from the question", async t => {
-  globalThis.ragCookies = { get: () => undefined };
+test("disabled admin playground rejects stale submissions without reading sessions or calling providers", async t => {
+  globalThis.ragCookies = { get: () => assert.fail("The disabled playground must not read sessions") };
   t.after(() => { delete globalThis.ragCookies; });
+  process.env.GEMINI_API_KEY = "test-disabled-key";
+  t.mock.method(globalThis, "fetch", () => assert.fail("The disabled playground must not make network requests"));
   const form = new FormData();
   form.set("branchId", "tan-binh");
   form.set("question", "hotline bình tân");
-  assert.match((await askRag({}, form)).error, /đăng nhập/);
-  globalThis.ragCookies = { get: () => ({ value: "a".repeat(43) }) };
-  const saved = { SUPABASE_URL: process.env.SUPABASE_URL, SUPABASE_SECRET_KEY: process.env.SUPABASE_SECRET_KEY };
-  process.env.SUPABASE_URL = "https://test-project.supabase.co";
-  process.env.SUPABASE_SECRET_KEY = "sb_secret_test_only";
-  t.after(() => { for (const [key, value] of Object.entries(saved)) { if (value === undefined) delete process.env[key]; else process.env[key] = value; } });
-  t.mock.method(globalThis, "fetch", async url => {
-    assert.match(String(url), /\/rest\/v1\/admin_sessions\?/);
-    return Response.json([{ auth_version: "v1", admin: { auth_version: "v1", is_active: true, branch_id: "quan-7", is_master: false } }]);
-  });
-  assert.match((await askRag({}, form)).answer, /0888376363/);
-  assert.equal((await askRag({}, form)).branchId, "binh-tan");
-  form.set("question", "hotline Tân Bình");
-  assert.match((await askRag({}, form)).answer, /0886146363/);
-  form.set("question", "hotline");
-  const allBranches = await askRag({}, form);
-  assert.equal(allBranches.branchIds.length, 3);
-  for (const phone of ["0833276363", "0888376363", "0886146363"]) assert.ok(allBranches.answer.includes(phone));
-  form.set("question", "hotline Bình Tân và Tân Bình");
-  const pair = await askRag({}, form);
-  assert.deepEqual(pair.branchIds, ["binh-tan", "tan-binh"]);
-  assert.ok(pair.answer.includes("0888376363") && pair.answer.includes("0886146363"));
-  form.set("question", " ");
-  assert.match((await askRag({}, form)).error, /1.000/);
+  assert.deepEqual(await askRag({}, form), { error: "Chức năng thử hỏi đáp đã được tắt." });
+  assert.deepEqual(await askRag({}, new FormData()), { error: "Chức năng thử hỏi đáp đã được tắt." });
 });
 
 test("public chat accepts bounded questions without admin access and keeps branch scope on the server", async t => {
