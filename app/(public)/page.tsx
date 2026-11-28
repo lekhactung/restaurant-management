@@ -1,7 +1,7 @@
 import { getI18n } from "@/lib/locale";
 import Image from "next/image";
 import Link from "next/link";
-import { bookingHours, branches } from "@/data/company";
+import { branches } from "@/data/company";
 import { menuImage, menuPages } from "@/data/menu";
 
 const highlights = [4, 7, 12];
