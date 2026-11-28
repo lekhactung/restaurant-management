@@ -568,10 +568,11 @@ test("unavailable hours fail without saving a booking or resetting the existing 
   assert.equal(service.emails.length, 0);
 });
 
-test("Tân Bình uses all 16 PDF pages and keeps the other branches' menu assets", () => {
+test("Tân Bình is confirmed, uses all 16 PDF pages and keeps the other branches' menu assets", () => {
   const branch = branches.find(row => row.id === "tan-binh");
+  assert.ok(branch, "The confirmed Tân Bình branch must be configured");
   assert.equal(branch.name, "Tân Bình");
-  assert.ok(branch.isPlaceholder);
+  assert.equal(branch.isPlaceholder, false, "Tân Bình is confirmed and must not be marked as placeholder data");
   assert.ok(branch.address && branch.hotline);
   assert.equal(menuPages.length, 17);
   assert.equal(menuImage(4), "/menu/04.webp");
