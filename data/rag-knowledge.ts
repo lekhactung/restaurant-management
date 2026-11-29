@@ -1,4 +1,4 @@
-// Curated public facts from Du_lieu_xac_nhan.json, owner answers 1–80 and follow-up confirmations.
+// Curated restaurant facts and usage guides checked against the public website.
 // Only confirmed facts belong here. Structured menu data is stored in rag-menu.ts.
 export type KnowledgeDocument = {
   id: string;
@@ -7,12 +7,77 @@ export type KnowledgeDocument = {
   keywords: string;
   content: string;
   source: string;
+  questionPattern?: RegExp;
+  translations?: readonly [string, string];
 };
 
 const all = ["quan-7", "binh-tan", "tan-binh"];
 const shared = ["quan-7", "binh-tan"];
 
 export const ragKnowledge: KnowledgeDocument[] = [
+  {
+    id: "website-feedback-ticket", branchIds: all, title: "Mã ticket và theo dõi góp ý", keywords: "",
+    questionPattern: /ma ticket|ma phan hoi|ma gop y|feedback (?:ticket|reference)|(?:track|check|follow).*(?:feedback|complaint)|(?:意見|回饋).*(?:編號|進度)|案件編號/,
+    content: "Sau khi gửi góp ý thành công tại /feedback, website hiển thị mã ticket dạng FB-000001 và trạng thái Mới tiếp nhận. Bạn nên lưu mã này để đối chiếu khi liên hệ hotline hoặc fanpage của chi nhánh đã chọn. Website hiện chưa có trang tra cứu ticket công khai; việc xử lý và cập nhật trạng thái do admin thực hiện. Chatbot không tra cứu được trạng thái ticket riêng của khách.",
+    translations: ["After submitting feedback at /feedback, the website shows a ticket reference such as FB-000001 and the status New. Save this reference when contacting the selected branch by phone or Facebook. There is currently no public ticket tracking page; admins handle feedback and update its status. The chatbot cannot look up your individual ticket status.", "在 /feedback 成功送出意見後，網站會顯示 FB-000001 之類的案件編號，初始狀態為新受理。聯絡所選分店的電話或 Facebook 粉絲專頁時，請提供此編號。目前沒有公開的案件查詢頁面，由管理員處理意見並更新狀態；聊天助理無法查詢個別案件進度。"],
+    source: "Website · biểu mẫu góp ý và trang quản lý phản hồi",
+  },
+  {
+    id: "website-booking-help", branchIds: all, title: "Không chọn được giờ hoặc gửi yêu cầu đặt bàn", keywords: "",
+    questionPattern: /(?:khong|chua|loi).*(?:chon.*gio|gui.*dat ban|dat ban.*gui)|(?:cannot|can't|unable|no available).*(?:book|reserv|time slot|arrival time)|(?:booking|reservation).*(?:error|disabled|not working)|(?:無法|不能|沒有).*(?:訂位|時段|預約)/,
+    content: "Trên trang /booking, chọn chi nhánh và ngày trước để website hiển thị các khung giờ. Chỉ chọn giờ còn ở tương lai và còn hiển thị trên biểu mẫu. Nếu hôm nay hết khung giờ, chọn ngày khác. Để gửi yêu cầu, cần chọn giờ và điền đủ họ tên, số điện thoại, ngày, số khách hợp lệ; ghi chú không bắt buộc. Nếu website báo chưa tải được giờ hoặc chưa gửi được yêu cầu, thử lại sau; khi cần hỗ trợ, liên hệ chi nhánh. Không gửi lặp khi chưa biết yêu cầu trước đã được tiếp nhận hay chưa.",
+    translations: ["On /booking, choose a branch and date first to display arrival slots. Select a future time shown on the form. If today's slots have ended, choose another date. To submit, select a time and enter a valid full name, phone number, date and party size; notes are optional. If slots cannot load or submission fails, try again later or contact the branch. Avoid repeated submissions when you are unsure whether the previous request was received.", "在 /booking 先選擇分店與日期，網站才會顯示到店時段。請選擇表單上仍可選的未來時間；今日已無時段時，請改選其他日期。送出前需選擇時間並填妥有效的姓名、電話、日期與人數，備註為選填。若時段載入或送出失敗，請稍後重試或聯絡分店；不確定上一筆是否已受理時，請避免重複送出。"],
+    source: "Website · biểu mẫu đặt bàn và thông báo kiểm tra dữ liệu",
+  },
+  {
+    id: "website-booking", branchIds: all, title: "Hướng dẫn đặt bàn trên website", keywords: "",
+    questionPattern: /^(?!.*(?:\b(?:huy|hoan coc|doi ngay|doi gio|cancel|reschedule)\b|取消|更改))(?:(?:.*(?:cach|huong dan|lam sao(?: de)?|lam the nao(?: de)?)\s+(?:(?:gui|tao)\s+(?:yeu cau\s+)?)?(?:dat ban|giu ban))|(?:.*(?:gui|tao) yeu cau dat ban(?:\s*[?.!]*$|\s+xong))|(?:.*(?:dat ban|yeu cau dat ban)\s+(?:nhu the nao|the nao|o dau|can lam gi))|(?:.*(?:toi muon|minh muon) (?:dat ban|giu ban)(?:\s*[?.!]*$|\s+(?:tren|qua)\s+(?:website|trang web)))|(?:.*(?:can dien|thong tin nao).*(?:dat ban))|(?:.*(?:chatbot.*dat ban|dat ban.*chatbot|chatbot.*(?:book|reserv)|(?:聊天|助理).*(?:訂位|預約)))|(?:.*(?:how (?:to|do i|can i)|where (?:to|do i|can i)|i want to|can you).*(?:send|submit|make|create|book|reserve).*(?:booking|reservation|table))|(?:.*(?:send|submit|make|create) (?:a |my |an online )?(?:booking|reservation))|(?:.*(?:booking|reservation).*(?:required fields|details do i need|after submitting))|(?:.*(?:如何|怎麼|我要|想).*(?:訂位|預約|訂桌))|(?:.*(?:訂位|預約|訂桌).*(?:資料|填寫|送出後|聊天助理)))/,
+    content: "Để đặt bàn, mở mục Đặt bàn hoặc vào /booking. Chọn chi nhánh, điền họ tên và số điện thoại, chọn ngày, số khách và một khung giờ đang hiển thị; thêm ghi chú nếu cần, rồi bấm Gửi yêu cầu đặt bàn. Ngày và giờ dùng theo giờ Việt Nam. Khi gửi thành công, lưu mã yêu cầu và chờ chi nhánh liên hệ qua số điện thoại đã cung cấp để xác nhận bàn. Trạng thái ban đầu là Chờ xác nhận; gửi thành công chưa có nghĩa đã xác nhận có bàn. Chatbot chỉ hướng dẫn, không tự tạo yêu cầu đặt bàn thay khách.",
+    translations: ["To book a table, open Reservations or visit /booking. Choose a branch, enter your full name and phone number, select a date, party size and an available arrival slot, add optional notes, then press Send reservation request. Dates and times use Vietnam time. After submission, save the request reference and wait for the branch to call your phone number to confirm the table. The initial status is Pending confirmation; submitting does not confirm availability. The chatbot provides guidance and cannot submit a booking for you.", "訂位請開啟「訂位」或前往 /booking。選擇分店，填寫姓名與電話，選擇日期、人數及可選的到店時段，視需要填寫備註，再按「送出訂位申請」。日期與時間採用越南時間。送出成功後請保存申請編號，等待分店致電確認座位。初始狀態為待確認，成功送出不代表座位已確認；聊天助理只能提供指引，無法代您送出訂位。"],
+    source: "Website · trang đặt bàn và xác nhận gửi yêu cầu",
+  },
+  {
+    id: "website-feedback", branchIds: all, title: "Hướng dẫn gửi góp ý trên website", keywords: "",
+    questionPattern: /(?:cach|huong dan|lam sao|lam the nao|toi muon|gui|dien).*(?:gop y|phan hoi|khieu nai|danh gia)|(?:gop y|phan hoi).*(?:nhu the nao|the nao|o dau|bat buoc|dien|so dien thoai|ten nhan vien)|(?:how|where|send|submit|leave|give|make).*(?:feedback|suggestion|complaint|review)|(?:feedback|suggestion|complaint).*(?:required|phone|staff name|fields)|(?:如何|怎麼|送出|提交|我要).*(?:意見|回饋|建議|投訴)|(?:意見|回饋).*(?:填寫|電話|員工|必填)/,
+    content: "Để gửi phản ánh, đánh giá hoặc góp ý, mở mục Góp ý hoặc vào /feedback. Chọn chi nhánh đã dùng bữa, nhập ngày và giờ dùng bữa theo giờ Việt Nam, rồi viết nội dung và bấm Gửi phản hồi. Chi nhánh, thời gian dùng bữa và nội dung là bắt buộc; thời gian không được ở tương lai, nội dung tối đa 5.000 ký tự. Số điện thoại khách và tên nhân viên phụ trách là tùy chọn. Khi gửi thành công, lưu mã ticket để đối chiếu khi liên hệ chi nhánh. Chatbot không gửi góp ý thay khách.",
+    translations: ["To send a complaint, review or suggestion, open Feedback or visit /feedback. Choose the branch where you dined, enter the dining date and time in Vietnam time, write your message and press Send feedback. The branch, dining time and message are required; the dining time cannot be in the future, and the message may contain up to 5,000 characters. Your phone number and the staff member's name are optional. Save the ticket reference after submission for use when contacting the branch. The chatbot cannot submit feedback for you.", "如需反映問題、評價或提出建議，請開啟「意見回饋」或前往 /feedback。選擇用餐分店，填寫越南時間的用餐日期與時間、輸入內容，再按「送出意見」。分店、用餐時間與內容為必填，時間不可在未來，內容最多 5,000 個字元。您的電話與負責員工姓名為選填。成功送出後請保存案件編號，以便聯絡分店時查詢；聊天助理無法代您送出意見。"],
+    source: "Website · biểu mẫu góp ý",
+  },
+  {
+    id: "website-menu", branchIds: all, title: "Hướng dẫn xem và chuyển trang menu", keywords: "",
+    questionPattern: /(?:cach|huong dan|lam sao|lam the nao|xem|mo|luot|vuot|chuyen trang|phong to).*(?:menu|thuc don)|(?:menu|thuc don).*(?:cach xem|nhu the nao|chuyen trang|phong to|luot|vuot)|(?:how|where|view|see|browse|open|zoom|swipe).*(?:menu)|(?:menu).*(?:pages?|navigate|zoom|swipe)|(?:如何|怎麼|查看|切換|放大|滑動).*(?:菜單)|菜單.*(?:頁|滑動|放大)/,
+    content: "Mở mục Menu hoặc vào /menu, rồi chọn chi nhánh để xem đúng thực đơn. Chọn nhóm món để nhảy đến trang đầu của nhóm; bạn vẫn có thể lướt sang các nhóm khác và nhóm đang chọn sẽ cập nhật theo trang. Trên điện thoại có thể vuốt ngang hoặc bấm Trước/Tiếp; trên máy tính dùng Trước/Tiếp. Bấm trang menu để phóng to và bấm Đóng để quay lại. Menu dạng ảnh giữ chữ trong bản gốc khi đổi ngôn ngữ giao diện.",
+    translations: ["Open Menu or visit /menu, then select a branch to view its menu. Choose a category to jump to its first page; you can continue into other categories, and the selected category follows the current page. On a phone, swipe horizontally or use Previous/Next; on desktop, use Previous/Next. Select a menu page to enlarge it and Close to return. Menu images keep their original text when the interface language changes.", "開啟「菜單」或前往 /menu，再選擇分店以查看對應菜單。選擇餐點分類會跳到該分類首頁，仍可繼續瀏覽其他分類，選取分類會依目前頁面更新。手機可左右滑動或按上一頁／下一頁，電腦使用上一頁／下一頁。點選菜單頁可放大，按關閉返回；切換介面語言時，圖片菜單仍保留原稿文字。"],
+    source: "Website · trình xem menu theo chi nhánh",
+  },
+  {
+    id: "website-faq", branchIds: all, title: "Hướng dẫn tìm câu hỏi trên trang FAQ", keywords: "",
+    questionPattern: /(?:cach|huong dan|tim|xem|su dung).*(?:faq|cau hoi thuong gap)|(?:faq|trang hoi dap).*(?:tim|loc|chu de|su dung|nhu the nao)|(?:how|where|search|filter|browse|find).*(?:faq|frequently asked questions)|(?:如何|怎麼|搜尋|篩選).*(?:常見問題)/,
+    content: "Mở mục FAQ hoặc vào /faq. Nhập từ khóa vào ô Tìm câu hỏi hoặc chọn một Chủ đề để thu hẹp danh sách, rồi bấm câu hỏi để mở câu trả lời. Tìm kiếm hỗ trợ tiếng Việt có dấu và không dấu, cùng câu hỏi theo ngôn ngữ đang chọn. Nếu không có kết quả, đổi từ khóa hoặc bấm Xem tất cả câu hỏi. FAQ có câu trả lời soạn sẵn; mở một câu không gửi câu hỏi sang chatbot.",
+    translations: ["Open FAQ or visit /faq. Enter a keyword in Search questions or choose a Topic, then select a question to expand its answer. Search supports Vietnamese with or without accents and questions in the selected language. If there are no results, change the keyword or select View all questions. FAQ answers are prepared in advance; opening one does not send a chatbot request.", "開啟「常見問題」或前往 /faq。在搜尋問題欄輸入關鍵字，或選擇主題縮小範圍，再點選問題展開解答。搜尋支援有聲調或無聲調的越南文，以及目前選取語言的問題。若沒有結果，請更換關鍵字或按查看所有問題。此頁提供預先撰寫的解答，展開問題不會向聊天助理發送請求。"],
+    source: "Website · bộ tìm kiếm và lọc FAQ",
+  },
+  {
+    id: "website-language", branchIds: all, title: "Hướng dẫn đổi ngôn ngữ website", keywords: "",
+    questionPattern: /(?:doi|chuyen|chon).*(?:ngon ngu|tieng anh|tieng viet|tieng hoa|tieng trung)|(?:change|switch|select).*(?:language|english|chinese|vietnamese)|(?:切換|更改|選擇).*(?:語言|英文|中文|越南文)/,
+    content: "Dùng bộ chọn ngôn ngữ trên thanh điều hướng để chọn Tiếng Việt, English hoặc 繁體中文. Trên điện thoại, mở nút Menu để thấy bộ chọn. Lựa chọn được lưu và dùng chung khi chuyển giữa các trang. Giao diện và FAQ đổi theo ngôn ngữ đã chọn; chữ trong ảnh menu giữ nguyên bản gốc. Chatbot nhận diện ngôn ngữ câu hỏi, còn ngôn ngữ giao diện dùng làm mặc định khi câu hỏi không rõ ngôn ngữ.",
+    translations: ["Use the language selector in the navigation bar to choose Tiếng Việt, English or 繁體中文. On a phone, open the Menu button to find the selector. Your choice is saved across pages. The interface and FAQ follow the selected language; text inside menu images remains unchanged. The chatbot detects the language of your question and uses the interface language as a default when it is unclear.", "請使用導覽列的語言選單，選擇 Tiếng Việt、English 或繁體中文。手機請先按「菜單」 開啟導覽選單。所選語言會儲存並套用於其他頁面。介面與常見問題會依選取語言顯示，圖片菜單的文字維持原稿。聊天助理會辨識問題語言，無法明確辨識時才採用介面語言。"],
+    source: "Website · bộ chọn ngôn ngữ trên thanh điều hướng",
+  },
+  {
+    id: "website-contact", branchIds: all, title: "Tìm địa chỉ và liên hệ trên website", keywords: "",
+    questionPattern: /(?:website|trang web).*(?:dia chi|lien he|ban do|hotline)|(?:dia chi|lien he|ban do|hotline).*(?:website|trang web)|(?:addresses?|contacts?|locations?|maps?).*(?:website|site)|(?:website|site).*(?:addresses?|contact|location|map)|網站.*(?:地址|聯絡|地圖)|(?:地址|聯絡|地圖).*網站/,
+    content: "Bấm Liên hệ để đến phần cuối trang, nơi có địa chỉ chi nhánh, liên kết Facebook và Zalo OA. Bấm Bản đồ để đến các bản đồ chi nhánh trên trang chủ. Chọn liên kết địa chỉ để mở chỉ đường Google Maps, hoặc chọn đúng fanpage chi nhánh để nhắn tin. Các liên kết này mở dịch vụ bên ngoài; chọn đúng chi nhánh trước khi liên hệ.",
+    translations: ["Select Contact to reach the footer with branch addresses, Facebook links and Zalo OA. Select Locations to reach the branch maps on the homepage. Select an address link for Google Maps directions, or the appropriate branch Facebook page to send a message. These links open external services; choose the correct branch before contacting it.", "點選聯絡我們可前往頁尾，查看分店地址、Facebook 粉絲專頁與 Zalo 官方帳號；點選門市地圖可前往首頁的各分店地圖。點選地址可開啟 Google 地圖導航，或選擇對應分店的 Facebook 粉絲專頁傳送訊息。這些連結會開啟外部服務，聯絡前請確認分店。"],
+    source: "Website · thanh điều hướng, bản đồ và chân trang",
+  },
+  {
+    id: "website-overview", branchIds: all, title: "Hướng dẫn sử dụng website", keywords: "",
+    questionPattern: /(?:huong dan|cach|su dung|chuc nang).*(?:website|trang web)|(?:website|trang web).*(?:su dung|chuc nang|nhung gi)|(?:how|help|guide|features?|what can).*(?:website|site)|網站.*(?:使用|功能)|(?:如何|怎麼).*使用網站/,
+    content: "Website Liu Shan Men cho phép xem thực đơn theo chi nhánh tại /menu, gửi yêu cầu đặt bàn tại /booking, gửi góp ý tại /feedback và xem câu hỏi thường gặp tại /faq. Dùng Liên hệ và Bản đồ để tìm địa chỉ, fanpage và chỉ đường. Bạn có thể chọn Tiếng Việt, English hoặc 繁體中文 trên thanh điều hướng; trên điện thoại, mở nút Menu để thấy các mục. Nút Hỏi đáp hỗ trợ tìm thông tin và hướng dẫn thao tác, không tự đặt bàn hoặc gửi góp ý thay khách.",
+    translations: ["The Liu Shan Men website lets you browse branch menus at /menu, request a table at /booking, send feedback at /feedback and read frequently asked questions at /faq. Use Contact and Locations for addresses, Facebook pages and directions. Choose Tiếng Việt, English or 繁體中文 in the navigation bar; on a phone, open the Menu button to see these options. Help provides information and guidance; it cannot book a table or submit feedback for you.", "六扇門網站提供分店菜單 /menu、訂位申請 /booking、意見回饋 /feedback 與常見問題 /faq。請使用聯絡我們與門市地圖尋找地址、Facebook 粉絲專頁及交通指引。導覽列可選擇越南文、英文或繁體中文；手機請先按「菜單」 開啟選單。聊天助理可提供資訊與操作指引，無法代您訂位或送出意見。"],
+    source: "Website · các trang công khai và thanh điều hướng",
+  },
   { id: "menu-branches", branchIds: all, title: "Nguyên liệu và định lượng theo chi nhánh", keywords: "menu thực đơn nguyên liệu thành phần định lượng gram số lát số lượng giống khác so sánh Tân Bình Quận 7 Bình Tân", content: "Quận 7 và Bình Tân dùng chung menu. Tân Bình có menu, giá và định lượng riêng. Theo xác nhận mới của chủ nhà hàng, các món tương ứng ở Tân Bình dùng cùng danh sách nguyên liệu với Quận 7/Bình Tân, nhưng định lượng khác. Chưa có số gram, số lát hoặc số lượng từng nguyên liệu được xác nhận; không suy ra định lượng từ giá bán hay ảnh món. Món Tân Bình chưa có công thức tương ứng như lẩu mì cay vẫn cần bổ sung nguyên liệu riêng.", source: "Chủ nhà hàng · xác nhận mới về nguyên liệu giống nhau, định lượng Tân Bình khác" },
   { id: "meat-substitution-tan-binh", branchIds: ["tan-binh"], title: "Phụ thu thay đổi loại thịt tại Tân Bình", keywords: "thay đổi loại thịt đổi thịt lựa chọn phụ phí phụ thu 15000 25000 15k 25k ba chỉ bò cá basa thêm lát", content: "Theo menu Tân Bình, lẩu tiêu chuẩn có sẵn ba chỉ heo; đổi ba chỉ bò hoặc cá basa phụ thu 15.000 đồng, thêm lát thịt 25.000 đồng. Đây là phụ thu lựa chọn trong lẩu, khác giá phần gọi thêm. Giá chưa gồm VAT 8%. Không lấy mức phụ thu 20.000/30.000 đồng của Quận 7/Bình Tân áp cho Tân Bình.", source: "Menu Tân Bình · PDF trang 2" },
   { id: "invoice", branchIds: all, title: "Xuất hóa đơn điện tử", keywords: "hóa đơn điện tử vat email gmail mã số thuế mst địa chỉ tên công ty trong ngày trong ca làm việc 3 5 ngày gửi nhận sửa sai", content: "Nhà hàng có xuất hóa đơn điện tử. Khách cần yêu cầu trong ca làm việc của lần dùng bữa và cung cấp email, mã số thuế, địa chỉ, tên công ty. Hóa đơn được xuất trong ngày; bản gửi email dự kiến đến sau 3–5 ngày do phụ thuộc nhà cung cấp dịch vụ xuất hóa đơn. Nếu cần sửa thông tin hoặc chưa nhận được hóa đơn, liên hệ chi nhánh hoặc fanpage.", source: "Chủ nhà hàng · câu 61–66 và xác nhận bổ sung về hai mốc thời gian" },
