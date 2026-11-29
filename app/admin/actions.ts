@@ -108,4 +108,5 @@ export async function reviewBooking(form: FormData) {
     method: "PATCH", body: JSON.stringify({ status }),
   });
   revalidatePath("/admin");
+  revalidatePath("/admin/reports");
 }
