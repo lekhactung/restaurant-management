@@ -265,4 +265,134 @@ begin
 end;
 $$;
 
+reset role;
+do $$
+begin
+  assert (select relrowsecurity from pg_class where oid = 'public.promotions'::regclass), 'Promotions must enable RLS';
+  assert not has_table_privilege('anon', 'public.promotions', 'SELECT'), 'Hidden content must not be directly readable';
+  assert not has_table_privilege('authenticated', 'public.promotions', 'INSERT'), 'Offer creation must go through server authorization';
+  assert not has_table_privilege('service_role', 'public.promotions', 'DELETE'), 'Offers should be hidden instead of deleted';
+  assert not has_column_privilege('service_role', 'public.promotions', 'id', 'UPDATE'), 'Offer identifiers must remain immutable';
+  assert (select public and file_size_limit = 3145728 and allowed_mime_types = array['image/jpeg', 'image/png', 'image/webp'] from storage.buckets where id = 'promotion-banners'), 'Banner bucket must enforce file limits';
+end;
+$$;
+set local role service_role;
+do $$
+declare
+  offer_id uuid := gen_random_uuid();
+begin
+  insert into public.promotions (id, branch_id, branch_ids, title, description, banner_path)
+  values (offer_id, 'quan-7', array['quan-7'], 'Offer test', 'One line', offer_id::text || '/' || gen_random_uuid()::text || '.webp');
+  assert (select not is_visible from public.promotions where id = offer_id), 'Offers must default to hidden';
+  update public.promotions set is_visible = true where id = offer_id and branch_ids = array['tan-binh'];
+  assert (select not is_visible from public.promotions where id = offer_id), 'Branch-scoped writes must not change another branch';
+  update public.promotions set is_visible = true, branch_id = null, branch_ids = array['quan-7', 'tan-binh'], revision = gen_random_uuid() where id = offer_id;
+  assert (select is_visible and branch_ids @> array['tan-binh'] and not branch_ids @> array['binh-tan'] from public.promotions where id = offer_id), 'Shared offers must retain exactly the selected branches';
+  update public.promotions set description = E'🎉 Two\n\n✔ lines', description_en = E'English\n\nDescription', description_zh_tw = E'中文\n\n說明' where id = offer_id;
+  assert (select description = E'🎉 Two\n\n✔ lines' and description_en = E'English\n\nDescription' and description_zh_tw = E'中文\n\n說明' from public.promotions where id = offer_id), 'Descriptions must retain emoji and blank lines';
+  update public.promotions set description = repeat('word' || chr(160), 4999) || 'word', description_en = repeat('word ', 4999) || 'word', description_zh_tw = repeat('字 ', 4999) || '字' where id = offer_id;
+  begin
+    update public.promotions set description = repeat('word ', 5001) where id = offer_id;
+    raise exception 'Descriptions over 5,000 words must be rejected';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.promotions set description_en = repeat('word ', 5001) where id = offer_id;
+    raise exception 'English descriptions over 5,000 words must be rejected';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.promotions set description_zh_tw = repeat('字 ', 5001) where id = offer_id;
+    raise exception 'Chinese descriptions over 5,000 words must be rejected';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.promotions set branch_ids = array[]::text[] where id = offer_id;
+    raise exception 'Empty branch selections must be rejected';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.promotions set branch_ids = array['unknown'] where id = offer_id;
+    raise exception 'Invalid branch selections must be rejected';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.promotions set branch_ids = array['quan-7', null] where id = offer_id;
+    raise exception 'Null branches must be rejected';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.promotions set title = '   ' where id = offer_id;
+    raise exception 'Empty titles must be rejected';
+  exception when check_violation then null;
+  end;
+  begin
+    update public.promotions set banner_path = 'https://other.example/banner.svg' where id = offer_id;
+    raise exception 'External banner paths must be rejected';
+  exception when check_violation then null;
+  end;
+end;
+$$;
+
+reset role;
+do $$
+begin
+  assert not has_function_privilege('anon', 'public.admin_reports(text,date,date,integer)', 'EXECUTE'), 'Reports must not be public';
+  assert not has_function_privilege('authenticated', 'public.admin_reports(text,date,date,integer)', 'EXECUTE'), 'Reports require server authorization';
+  assert not (select prosecdef from pg_proc where oid = 'public.admin_reports(text,date,date,integer)'::regprocedure), 'Reports must use invoker security';
+end;
+$$;
+set local role service_role;
+
+insert into public.feedback_tickets (id, branch_id, dining_at, content, created_at)
+select md5('report-feedback-' || i)::uuid, 'quan-7', '2026-01-01T10:00:00+07:00', 'Report feedback ' || i, '2026-01-01T12:00:00+07:00'
+from generate_series(1, 1001) i;
+insert into public.feedback_tickets (id, branch_id, dining_at, content, status, created_at)
+select gen_random_uuid(), branch, received - interval '1 hour', content, status, received
+from (values
+  ('quan-7', '2026-01-01T00:00:00+07:00'::timestamptz, 'Start boundary', 'in_progress'),
+  ('quan-7', '2026-01-02T23:59:59.999999+07:00'::timestamptz, 'End boundary', 'resolved'),
+  ('quan-7', '2025-12-31T23:59:59.999999+07:00'::timestamptz, 'Before range', 'new'),
+  ('quan-7', '2026-01-03T00:00:00+07:00'::timestamptz, 'After range', 'new'),
+  ('binh-tan', '2026-01-01T12:00:00+07:00'::timestamptz, 'Other branch in range', 'new')
+) f(branch, received, content, status);
+
+do $$
+declare report jsonb; all_ids uuid[] := '{}'; ticket jsonb; page_number integer;
+begin
+  report := public.admin_reports('quan-7', '2026-01-01', '2026-01-02', 1);
+  assert (report -> 'feedback' ->> 'total')::integer = 1003, 'Feedback count must include both Vietnam boundaries without truncation';
+  assert (report -> 'feedback' ->> 'new')::integer = 1001 and (report -> 'feedback' ->> 'resolved')::integer = 1 and (report -> 'feedback' ->> 'in_progress')::integer = 1, 'Feedback status counts must be exact';
+  assert report -> 'tickets' -> 0 ->> 'content' = 'End boundary', 'Feedback must be newest first';
+  for page_number in 1..41 loop
+    report := public.admin_reports('quan-7', '2026-01-01', '2026-01-02', page_number);
+    for ticket in select * from jsonb_array_elements(report -> 'tickets') loop
+      assert ticket ->> 'branch_id' = 'quan-7', 'Report must not leak another branch';
+      assert not ((ticket ->> 'id')::uuid = any(all_ids)), 'Pagination must never repeat a ticket';
+      all_ids := array_append(all_ids, (ticket ->> 'id')::uuid);
+    end loop;
+  end loop;
+  assert cardinality(all_ids) = 1003, 'Every feedback must be reachable through pagination';
+  report := public.admin_reports(null, '2026-01-01', '2026-01-02');
+  assert (report -> 'feedback' ->> 'total')::integer = 1004, 'Master report must include all branches';
+  report := public.admin_reports('quan-7', current_date + 1, current_date + 1);
+  assert (report -> 'bookings' ->> 'total')::bigint = (select count(*) from public.bookings where branch_id = 'quan-7' and date = current_date + 1), 'Booking count must match arrival date';
+  assert (report -> 'bookings' ->> 'guests')::bigint = (select sum(guests) from public.bookings where branch_id = 'quan-7' and date = current_date + 1), 'Guest totals must be exact';
+  assert (report -> 'bookings' ->> 'confirmed')::bigint = (select count(*) from public.bookings where branch_id = 'quan-7' and date = current_date + 1 and status = 'confirmed'), 'Booking status totals must be exact';
+  assert report -> 'days' -> 0 ->> 'date' = (current_date + 1)::text, 'Daily breakdown must use arrival date';
+  report := public.admin_reports('tan-binh', '2000-01-01', '2000-01-01');
+  assert (report -> 'bookings' ->> 'total')::integer = 0 and (report -> 'bookings' ->> 'guests')::integer = 0 and report -> 'days' = '[]'::jsonb and report -> 'tickets' = '[]'::jsonb, 'Empty report must contain zero totals and empty lists';
+  begin
+    perform public.admin_reports(null, '2026-01-02', '2026-01-01');
+    raise exception 'Reversed report dates were accepted';
+  exception when invalid_parameter_value then null;
+  end;
+  begin
+    perform public.admin_reports('unknown', '2026-01-01', '2026-01-02');
+    raise exception 'Unknown report branch was accepted';
+  exception when invalid_parameter_value then null;
+  end;
+end;
+$$;
+
 rollback;
