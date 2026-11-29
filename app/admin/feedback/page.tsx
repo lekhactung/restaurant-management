@@ -7,6 +7,7 @@ import FeedbackStatusForm from "@/components/feedback/FeedbackStatusForm";
 import PageBanner from "@/components/layout/PageBanner";
 import { branches, getBranch } from "@/data/company";
 import { getAdminAccess } from "@/lib/admin-session";
+import { isBookingDate } from "@/lib/booking";
 import { getFeedbackTickets } from "@/lib/db";
 import { feedbackReference, feedbackStatuses, type FeedbackStatus } from "@/lib/feedback";
 import { intlLocales } from "@/lib/i18n";
@@ -17,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("Phản hồi khách hàng"), robots: { index: false, follow: false } };
 }
 
-type AdminFeedbackProps = { searchParams: Promise<{ branch?: string | string[]; status?: string | string[]; page?: string | string[] }> };
+type AdminFeedbackProps = { searchParams: Promise<{ branch?: string | string[]; status?: string | string[]; page?: string | string[]; start?: string | string[]; end?: string | string[]; ticket?: string | string[] }> };
 
 async function FeedbackContent({ searchParams }: AdminFeedbackProps) {
   const { t, locale } = await getI18n();
@@ -27,9 +28,17 @@ async function FeedbackContent({ searchParams }: AdminFeedbackProps) {
   const params = await searchParams;
   const branch = access.isMaster ? getBranch(params.branch) : access.branch;
   const active = typeof params.status === "string" && Object.hasOwn(feedbackStatuses, params.status) ? params.status as FeedbackStatus : "";
-  const page = typeof params.page === "string" && /^[1-9]\d{0,5}$/.test(params.page) ? Number(params.page) : 1;
-  const branchQuery = access.isMaster ? { branch: branch?.id ?? "all" } : {};
-  const { tickets, hasNext } = await getFeedbackTickets(branch?.id ?? null, active, page);
+  const page = !params.ticket && typeof params.page === "string" && /^[1-9]\d{0,5}$/.test(params.page) ? Number(params.page) : 1;
+  const start = typeof params.start === "string" ? params.start : "";
+  const end = typeof params.end === "string" ? params.end : "";
+  const validDates = (params.start === undefined || params.start === "" || isBookingDate(params.start))
+    && (params.end === undefined || params.end === "" || isBookingDate(params.end)) && (!start || !end || start <= end);
+  const validTicket = params.ticket === undefined || (typeof params.ticket === "string" && /^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(params.ticket));
+  const ticketId = typeof params.ticket === "string" && validTicket ? params.ticket : undefined;
+  const dateQuery = { ...(start ? { start } : {}), ...(end ? { end } : {}) };
+  const branchQuery = { ...dateQuery, ...(access.isMaster ? { branch: branch?.id ?? "all" } : {}) };
+  const { tickets, hasNext } = validDates && validTicket
+    ? await getFeedbackTickets(branch?.id ?? null, active, page, { start, end, id: ticketId }) : { tickets: [], hasNext: false };
   const formatTime = (value: string) => new Date(value).toLocaleString(intlLocales[locale], {
     timeZone: "Asia/Ho_Chi_Minh", dateStyle: "short", timeStyle: "short",
   });
@@ -38,7 +47,7 @@ async function FeedbackContent({ searchParams }: AdminFeedbackProps) {
     <p className="admin-branch"><strong>{access.isMaster ? "Master admin · " : ""}{branch ? t("Chi nhánh {branch}", { branch: branch.name }) : t("Tất cả chi nhánh")}</strong>{branch?.address}</p>
     {access.isMaster && <nav className="filter-list admin-branch-filter" aria-label={t("Chi nhánh")}>
       {[{ id: "all", name: t("Tất cả chi nhánh") }, ...branches].map(({ id, name }) => <Link key={id}
-        href={{ pathname: "/admin/feedback", query: { branch: id, ...(active ? { status: active } : {}) } }}
+        href={{ pathname: "/admin/feedback", query: { ...dateQuery, branch: id, ...(active ? { status: active } : {}) } }}
         className="filter-button" aria-current={(branch?.id ?? "all") === id ? "page" : undefined} prefetch={false}>{name}</Link>)}
     </nav>}
     <div className="admin-toolbar">
@@ -48,10 +57,24 @@ async function FeedbackContent({ searchParams }: AdminFeedbackProps) {
           className="filter-button" aria-current={active === value ? "page" : undefined} prefetch={false}>{t(label)}</Link>)}
       </nav>
     </div>
+    <form key={`${start}:${end}`} action="/admin/feedback" className="summary-card booking-form report-filters" aria-label={t("Lọc phản hồi theo ngày")}>
+      {access.isMaster && <input type="hidden" name="branch" value={branch?.id ?? "all"} />}
+      {active && <input type="hidden" name="status" value={active} />}
+      <div className="field-grid">
+        <label className="field-label">{t("Từ ngày")}<input className="field-input" type="date" name="start" defaultValue={start} /></label>
+        <label className="field-label">{t("Đến ngày")}<input className="field-input" type="date" name="end" defaultValue={end} /></label>
+      </div>
+      <p className="field-hint">{t("Lọc theo ngày tiếp nhận, bao gồm cả hai ngày, theo giờ Việt Nam. Có thể để trống một hoặc cả hai ngày.")}</p>
+      <div className="button-row"><button className="btn-primary" type="submit">{t("Lọc phản hồi")}</button>
+        <Link className="btn-border" href={{ pathname: "/admin/feedback", query: { ...(access.isMaster ? { branch: branch?.id ?? "all" } : {}), ...(active ? { status: active } : {}) } }} prefetch={false}>{t("Bỏ lọc ngày")}</Link></div>
+    </form>
+    {!validDates && <p className="form-error" role="alert">{t("Vui lòng chọn khoảng ngày hợp lệ, ngày bắt đầu không sau ngày kết thúc.")}</p>}
+    {!validTicket && <p className="form-error" role="alert">{t("Mã ticket hoặc trạng thái không hợp lệ.")}</p>}
+    {ticketId && <p className="report-feedback-link"><Link className="btn-border" href="/admin/feedback" prefetch={false}>{t("Xem danh sách phản hồi")}</Link></p>}
     {tickets.length ? <ul className="request-list" aria-label={t("Danh sách phản hồi")}>
-      {tickets.map(ticket => <li className="request-card" key={ticket.id}>
+      {tickets.map(ticket => <li className="request-card" key={ticket.id} id={`feedback-${ticket.id}`}>
         <div className="request-top">
-          <h2>{feedbackReference(ticket.ticket_number)}</h2>
+          <h2><Link href={{ pathname: "/admin/feedback", query: { ticket: ticket.id } }} prefetch={false}>{feedbackReference(ticket.ticket_number)}</Link></h2>
           <span className={`status-tag ${ticket.status}`}>{t(feedbackStatuses[ticket.status])}</span>
         </div>
         <dl className="request-details">
