@@ -24,6 +24,7 @@ export async function updateFeedbackStatus(_previous: FeedbackUpdateResult, form
       method: "PATCH", headers: { Prefer: "return=representation" }, body: JSON.stringify({ status }),
     });
     revalidatePath("/admin/feedback");
+    revalidatePath("/admin/reports");
     if (!changed.length) return { error: t("Ticket đã thay đổi hoặc không thuộc chi nhánh của bạn. Vui lòng tải lại trang.") };
     return { success: t("Đã cập nhật trạng thái ticket.") };
   } catch {
