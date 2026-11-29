@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { Analytics } from "@vercel/analytics/next";
 import localFont from "next/font/local";
 import { Suspense } from "react";
 import LanguageProvider from "@/components/LanguageProvider";
@@ -43,6 +44,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body><Suspense fallback={<p className="page-loading" role="status">Đang tải… / Loading… / 載入中…</p>}>
         <LocalizedApp>{children}</LocalizedApp>
+        <Analytics />
       </Suspense></body>
     </html>
   );
