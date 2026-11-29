@@ -3,6 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { branches } from "@/data/company";
 import { menuImage, menuPages } from "@/data/menu";
+import { Suspense } from "react";
+import PromotionBoard from "@/components/promotions/PromotionBoard";
 
 const highlights = [4, 7, 12];
 
@@ -49,6 +51,14 @@ export default async function Home() {
           </div>
         </div>
       </section> */}
+
+      <section className="site-wrap promotions-section" aria-labelledby="promotions-title">
+        <div className="section-heading">
+          <div><p className="eyebrow">Liu Shan Men</p><h2 id="promotions-title">{t("Ưu đãi tại cửa hàng")}</h2></div>
+          <Link className="text-link" href="/promotions">{t("Xem tất cả ưu đãi")} <span aria-hidden="true">→</span></Link>
+        </div>
+        <Suspense fallback={<p className="loading-text">{t("Đang tải ưu đãi…")}</p>}><PromotionBoard home /></Suspense>
+      </section>
 
       <section className="site-wrap home-menu" aria-labelledby="menu-title">
         <div className="section-heading">
