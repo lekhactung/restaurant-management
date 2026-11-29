@@ -21,4 +21,4 @@ export const fanpages = [
   { name: "Tân Bình", url: "https://www.facebook.com/profile.php?id=61590250928797" },
 ] as const;
 
-export const zaloOaUrl = "https://zalo.me/0833276363";
+export const zaloOaUrl = "https://zalo.me/4146763359667490139";
