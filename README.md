@@ -11,8 +11,11 @@
 | `/menu`    | Chọn menu theo chi nhánh; menu Tân Bình có món và giá riêng    |
 | `/booking` | Chọn chi nhánh và gửi yêu cầu đặt bàn                          |
 | `/feedback` | Gửi phản ánh, đánh giá hoặc góp ý sau bữa ăn                  |
+| `/promotions` | Xem các ưu đãi đang hiển thị và đặt bàn theo chi nhánh     |
 | `/admin`   | Truy cập trực tiếp để đăng nhập và xử lý yêu cầu của chi nhánh |
 | `/admin/feedback` | Xem mã ticket, lọc và cập nhật trạng thái phản hồi       |
+| `/admin/reports` | Báo cáo đặt bàn và phản hồi theo khoảng ngày, mặc định tuần hiện tại |
+| `/admin/promotions` | Đăng, sửa, tải banner và ẩn/hiện tin ưu đãi           |
 | `/admin/settings` | Chỉnh giờ nhận đặt bàn cuối cùng theo từng ngày của chi nhánh |
 
 Bộ chọn **Tiếng Việt / English / 繁體中文** trên header trang khách và admin đổi ngôn ngữ hiển thị, mặc định tiếng Việt. Lựa chọn lưu trong cookie `lsm-language` trong một năm, dùng chung giữa các trang; chuyển ngôn ngữ giữ dữ liệu biểu mẫu đang nhập. Bản dịch giao diện, thông báo và tên trang menu nằm trong `lib/i18n.ts`; ngày và giá tiền định dạng theo ngôn ngữ, đơn vị tiền vẫn là VND. Tên chi nhánh, địa chỉ, dữ liệu khách nhập và email vận hành giữ nguyên. Menu dạng ảnh giữ chữ trong ảnh gốc; phần điều hướng và tên trang menu được dịch.
@@ -37,6 +40,8 @@ Thêm `GEMINI_API_KEY` vào `.env.local` hoặc môi trường server. `GEMINI_M
 
 Admin chi nhánh chỉ đọc/ghi đặt bàn của chi nhánh được gán trong database. Master admin đọc/ghi đặt bàn của tất cả chi nhánh, xem chung hoặc lọc từng chi nhánh, tạo yêu cầu và cập nhật trạng thái. Chạy `npm run admin:create-master` để tạo tài khoản master với username riêng và mật khẩu nhập ẩn. Ứng dụng không đọc username hoặc mật khẩu admin từ source code hay env.
 
+Header admin gom các trang quản trị, **Về trang chủ** và **Đăng xuất** vào nút **Menu** cạnh bộ chọn ngôn ngữ. Mở menu để chuyển mục; trang hiện tại được tô nổi bật. Menu đóng khi chọn liên kết, bấm ra ngoài hoặc nhấn Escape.
+
 Yêu cầu mới có trạng thái **Chờ xác nhận**. Quản trị viên liên hệ khách theo số điện thoại trong yêu cầu và cập nhật trạng thái sau khi xử lý.
 
 Khách mở **Góp ý** trên thanh điều hướng để gửi phản hồi, gồm chi nhánh, thời gian dùng bữa (giờ Việt Nam), số điện thoại khách và tên nhân viên phụ trách (đều không bắt buộc), cùng nội dung tối đa 5.000 ký tự. Không yêu cầu tên khách. Số điện thoại nếu cung cấp sẽ hiển thị trong chi tiết ticket của admin. Mỗi phản hồi được lưu với mã ticket tự sinh như `FB-000001` và trạng thái **Mới tiếp nhận**. Admin vào **Phản hồi khách hàng** để xem, lọc trạng thái và chuyển sang **Đang xử lý** hoặc **Đã xử lý**, hoặc mở lại ticket khi cần. Admin chi nhánh chỉ xem/sửa ticket của chi nhánh mình; master admin quản lý tất cả chi nhánh. Danh sách hiển thị 25 ticket mỗi trang, mới nhất trước. Chạy [migration phản hồi](supabase/migrations/20261124150608_customer_feedback.sql) rồi [migration số điện thoại tùy chọn](supabase/migrations/20261128164253_feedback_customer_phone.sql) trước khi sử dụng; không cần biến môi trường mới.
@@ -55,7 +60,13 @@ Trên mobile, vuốt ngang để xem từng trang menu của mọi chi nhánh. C
 
 Chạy [migration thêm Tân Bình](supabase/migrations/20261123052544_add_tan_binh_branch.sql) để cho phép lưu đặt bàn, tài khoản admin và bảy ngày nhận bàn của chi nhánh mới. Master admin hiện có tự quản lý được cả ba chi nhánh. Có thể tạo admin riêng bằng `npm run admin:create`, chọn Tân Bình. Email nhận được cấu hình riêng qua `BOOKING_EMAIL_TAN_BINH`; khi test không có domain, dùng cùng email đăng ký Resend như các chi nhánh còn lại.
 
+Mục **Báo cáo** trong menu admin mở `/admin/reports`: chọn ngày bắt đầu/kết thúc, mặc định tuần hiện tại từ thứ Hai đến Chủ nhật theo giờ Việt Nam. Báo cáo gồm số đặt bàn, tổng số khách (mọi trạng thái), thống kê theo trạng thái/từng ngày, số phản hồi và danh sách nội dung có link đến ticket gốc. Đặt bàn tính theo ngày khách đến; phản hồi tính theo ngày tiếp nhận. Master xem tất cả hoặc chọn chi nhánh; admin chi nhánh chỉ xem dữ liệu của mình. Danh sách phản hồi có phân trang 25 ticket, tổng số được tính trên toàn bộ khoảng ngày.
+
+Trong `/admin/feedback`, dùng **Từ ngày / Đến ngày** để lọc theo ngày tiếp nhận (giờ Việt Nam, gồm cả hai đầu mốc); có thể bỏ trống một hoặc cả hai ngày. Khoảng ngày được giữ khi lọc trạng thái, đổi chi nhánh hoặc chuyển trang. **Bỏ lọc ngày** trả về toàn bộ thời gian. Link `/admin/feedback?ticket=<id>` mở trực tiếp ticket với kiểm tra quyền chi nhánh. Chạy [migration báo cáo](supabase/migrations/20261129145026_admin_reports.sql) trước khi triển khai trang báo cáo; không cần biến môi trường mới.
+
 ## Lưu trữ
+
+Bảng tin **Ưu đãi** trên trang chủ hiển thị ba tin mới nhất; `/promotions` xem toàn bộ tin đang bật, 12 tin mỗi trang. Mỗi tin có tiêu đề, banner, mô tả nhiều dòng và nút đặt bàn theo chi nhánh áp dụng. Admin vào `/admin/promotions` để đăng/sửa, xem trước từng ngôn ngữ, thay ảnh và ẩn/hiện. Mỗi bản mô tả tối đa 5.000 từ, giữ dòng trống và emoji; có ô tiếng Việt, English và 繁體中文. Khách thấy bản theo ngôn ngữ giao diện; nếu thiếu thì dùng English nếu đã nhập, sau đó tiếng Việt. Master admin chọn một hoặc nhiều checkbox chi nhánh; admin chi nhánh chỉ quản lý tin riêng của mình. Tin nhiều chi nhánh cho khách chọn trong đúng các chi nhánh áp dụng trước khi đặt bàn. Tin mới mặc định ẩn. Xem [cấu hình và sử dụng ưu đãi](docs/promotions.md). Chạy lần lượt migration `20261129084954_promotions_board.sql` và `20261129095318_promotion_descriptions_and_branches.sql` trước khi dùng; không cần biến môi trường mới.
 
 Yêu cầu đặt bàn và phiên đăng nhập được lưu trong Supabase Postgres. Ứng dụng gọi Data API từ server bằng `SUPABASE_SECRET_KEY`; không đưa key này vào mã phía trình duyệt. Schema bật RLS và chỉ cấp quyền truy cập cho server.
 
@@ -65,7 +76,9 @@ Thực đơn hiển thị 17 ảnh trong `public/menu`. Khi thay thực đơn, c
 
 ## CI/CD
 
-Trang admin dùng [RPC gộp dashboard](supabase/migrations/20261124154509_admin_dashboard_performance.sql) để lấy đặt bàn trong ngày, tổng của bảy ngày và giờ nhận bàn trong một request sau khi kiểm tra phiên. Tổng cộng giảm từ 10 xuống 2 request Supabase mỗi lần tải `/admin`. Cả phiên và dữ liệu admin tiếp tục đọc mới, không cache giữa các request. Bộ ba tab admin tải trước phần khung giao diện và có trạng thái đang tải khi chuyển trang.
+Vercel Web Analytics được tích hợp qua `@vercel/analytics/next` trong `app/layout.tsx`, theo dõi lượt truy cập trên cả trang khách và admin. Trên Vercel Dashboard, mở project → **Analytics** → **Enable**, sau đó deploy lại để bắt đầu ghi nhận dữ liệu. Không cần API key hoặc biến môi trường mới. Xem [hướng dẫn Vercel Web Analytics](https://vercel.com/docs/analytics/quickstart).
+
+Trang admin dùng [RPC gộp dashboard](supabase/migrations/20261124154509_admin_dashboard_performance.sql) để lấy đặt bàn trong ngày, tổng của bảy ngày và giờ nhận bàn trong một request sau khi kiểm tra phiên. Tổng cộng giảm từ 10 xuống 2 request Supabase mỗi lần tải `/admin`. Cả phiên và dữ liệu admin tiếp tục đọc mới, không cache giữa các request. Các liên kết trong menu admin hỗ trợ tải trước phần khung giao diện và có trạng thái đang tải khi chuyển trang.
 
 File `vercel.json` đặt Vercel Functions ở Sydney (`syd1`), cùng vùng với Supabase hiện tại (`ap-southeast-2`), nhằm giảm độ trễ server–database. Cấu hình có hiệu lực sau deploy, không làm kết nối Supabase từ máy local nhanh hơn. Nếu chuyển database sang vùng khác, cập nhật vùng Vercel tương ứng. Đo ngày 24/11/2026 từ máy local, trung vị 5 lượt sau khi làm nóng kết nối: phần xác thực và lấy dữ liệu trang đặt bàn giảm từ 801 ms xuống 425 ms; đây là thời gian truy vấn, không phải toàn bộ thời gian hiển thị trang.
 
