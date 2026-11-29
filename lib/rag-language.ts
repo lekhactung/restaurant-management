@@ -8,9 +8,9 @@ export function detectRagLanguage(question: string, preferred: RagLanguage = "vi
   if (/\b(?:answer|reply|respond|speak)\b.{0,25}\b(?:in )?vietnamese\b|tra loi bang tieng viet/.test(text)) return "vi";
   if (/\b(?:answer|reply|respond|speak)\b.{0,25}\b(?:in )?english\b|tra loi bang tieng anh/.test(text)) return "en";
   if (/[\u3400-\u9fff]/.test(question)) return "zh-TW";
-  if (/\b(what(?:'s)?|whats|how|where|when|which|tell me|can you|could you)\b/.test(text)) return "en";
-  if (/\b(nguyen lieu|thanh phan|bao nhieu|gom|co gi|dat ban|may gio|gia|hoa don|dung chung|tieng viet)\b/.test(text)) return "vi";
-  if (/\b(ingredients?|contain[sd]?|include[sd]?|hot\s?pot|prices?|costs?|hours?|branches|reservation|deposit|invoice|allerg(?:y|ies)|servings?|available)\b/.test(text)) return "en";
+  if (/\b(what(?:'s)?|whats|how|where|when|which|why|tell me|can you|could you|can i|could i)\b/.test(text)) return "en";
+  if (/\b(nguyen lieu|thanh phan|bao nhieu|gom|co gi|dat ban|may gio|gia|hoa don|dung chung|tieng viet|huong dan|gop y|phan hoi|trang web|lam sao|lam the nao|su dung|ma ticket|chuc nang|nhu the nao|the nao|can dien|toi muon|gui yeu cau)\b/.test(text)) return "vi";
+  if (/\b(ingredients?|contain[sd]?|include[sd]?|hot\s?pot|prices?|costs?|hours?|branches|reservation|booking|feedback|website|deposit|invoice|allerg(?:y|ies)|servings?|available)\b/.test(text)) return "en";
   return preferred;
 }
 
