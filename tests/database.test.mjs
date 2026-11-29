@@ -19,9 +19,13 @@ registerHooks({
   },
 });
 
-const { databaseRequest, getAdminBookingDashboard, getBookingHours, getFeedbackTickets } = await import("../lib/db.ts");
+const { databaseRequest, getAdminBookingDashboard, getBookingHours, getFeedbackTickets, getAdminReport } = await import("../lib/db.ts");
+const { reportDateRange } = await import("../lib/reports.ts");
 const { submitFeedback } = await import("../app/(public)/feedback/actions.ts");
 const { updateFeedbackStatus } = await import("../app/admin/feedback/actions.ts");
+const { savePromotion, togglePromotion } = await import("../app/admin/promotions/actions.ts");
+const { getPromotions } = await import("../lib/promotion-store.ts");
+const { countPromotionWords, getPromotionDescription } = await import("../lib/promotions.ts");
 const { feedbackReference } = await import("../lib/feedback.ts");
 const { submitBooking } = await import("../app/(public)/booking/actions.ts");
 const { createAdminBooking, retryBookingEmail, reviewBooking, saveBookingHours } = await import("../app/admin/actions.ts");
@@ -998,6 +1002,37 @@ test("master admins may resolve and reopen tickets at any branch", async (t) => 
   assert.equal(service.rows.get(form.get("requestId")).status, "new");
 });
 
+test("report dates default to the current Monday–Sunday week and reject invalid ranges", () => {
+  assert.deepEqual(reportDateRange(undefined, undefined, "2027-01-03"), { start: "2026-12-28", end: "2027-01-03", valid: true });
+  assert.deepEqual(reportDateRange("", "", "2026-11-25"), { start: "2026-11-23", end: "2026-11-29", valid: true });
+  assert.equal(reportDateRange("2026-02-28", "2026-02-28").valid, true);
+  for (const [start, end] of [["2026-02-30", "2026-03-01"], ["2026-03-02", "2026-03-01"], [["2026-03-01"], "2026-03-02"], ["2026-03-01", ["2026-03-02"]]]) {
+    assert.equal(reportDateRange(start, end).valid, false);
+  }
+});
+
+test("reports and feedback date filters retain branch, time zone, pagination and direct ticket lookup", async (t) => {
+  const requests = [];
+  t.mock.method(globalThis, "fetch", async (input, options) => {
+    requests.push({ url: new URL(input), options });
+    return Response.json([]);
+  });
+  await getAdminReport("quan-7", "2026-11-23", "2026-11-29", 2);
+  assert.equal(requests[0].url.pathname, "/rest/v1/rpc/admin_reports");
+  assert.deepEqual(JSON.parse(requests[0].options.body), { p_branch_id: "quan-7", p_start_date: "2026-11-23", p_end_date: "2026-11-29", p_page: 2 });
+  await getFeedbackTickets("quan-7", "resolved", 2, { start: "2026-11-23", end: "2026-11-29" });
+  const query = requests[1].url.searchParams;
+  assert.equal(query.get("branch_id"), "eq.quan-7");
+  assert.equal(query.get("status"), "eq.resolved");
+  assert.equal(query.get("offset"), "25");
+  assert.equal(query.get("and"), "(created_at.gte.2026-11-23T00:00:00+07:00,created_at.lte.2026-11-29T23:59:59.999999+07:00)");
+  const id = randomUUID();
+  await getFeedbackTickets("quan-7", "", 1, { id, end: "2026-11-29" });
+  assert.equal(requests[2].url.searchParams.get("id"), `eq.${id}`);
+  assert.equal(requests[2].url.searchParams.get("branch_id"), "eq.quan-7");
+  assert.equal(requests[2].url.searchParams.get("and"), "(created_at.lte.2026-11-29T23:59:59.999999+07:00)");
+});
+
 test("feedback lists keep branch and status filters across pages without truncating tickets", async (t) => {
   const service = mockFeedbackStorage(t);
   for (let index = 0; index < 28; index++) {
@@ -1017,4 +1052,222 @@ test("feedback lists keep branch and status filters across pages without truncat
   assert.equal((await getFeedbackTickets(null, "resolved", 1)).tickets.length, 0);
   assert.equal((await getFeedbackTickets(null, "", 2)).tickets.length, 3);
   assert.equal(service.rows.size, 28);
+});
+
+const bannerPng = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=", "base64");
+
+function promotionForm() {
+  const form = new FormData();
+  for (const [key, value] of Object.entries({ id: randomUUID(), revision: "", branchIds: "quan-7", title: "  Ưu đãi mới  ", description: "  Mô tả một dòng.  ", description_en: "", description_zh_tw: "", visibility: "visible" })) form.set(key, value);
+  form.set("banner", new File([bannerPng], "banner.png", { type: "image/png" }));
+  return form;
+}
+
+function mockPromotions(t) {
+  const service = { rows: new Map(), uploads: [], failUpload: false, failSave: false };
+  t.mock.method(globalThis, "fetch", async (input, options) => {
+    const url = new URL(input);
+    if (url.pathname.endsWith("admin_sessions")) return Response.json([activeSession()]);
+    assert.equal(new Headers(options.headers).get("apikey"), process.env.SUPABASE_SECRET_KEY);
+    if (url.pathname.startsWith("/storage/v1/object/")) {
+      assert.equal(options.method, "POST");
+      assert.equal(new Headers(options.headers).get("Content-Type"), "image/png");
+      assert.match(url.pathname, /promotion-banners\/[\da-f-]{36}\/[\da-f-]{36}\.png$/);
+      if (service.failUpload) return new Response(null, { status: 503 });
+      service.uploads.push(url.pathname);
+      return Response.json({ Key: url.pathname });
+    }
+    assert.equal(url.pathname, "/rest/v1/promotions");
+    if (options.method === "POST") {
+      if (service.failSave) return new Response(null, { status: 503 });
+      const row = { ...JSON.parse(options.body), created_at: new Date().toISOString() };
+      if (service.rows.has(row.id)) return Response.json({ code: "23505" }, { status: 409 });
+      service.rows.set(row.id, row);
+      return Response.json([{ id: row.id }]);
+    }
+    let rows = [...service.rows.values()].filter(row => ["id", "is_visible", "revision"].every(key => !url.searchParams.has(key) || url.searchParams.get(key) === `eq.${row[key]}`));
+    if (url.searchParams.has("branch_ids")) {
+      const filter = url.searchParams.get("branch_ids");
+      const ids = filter.slice(4, -1).split(",");
+      rows = rows.filter(row => filter.startsWith("eq.") ? JSON.stringify(row.branch_ids) === JSON.stringify(ids) : ids.every(id => row.branch_ids.includes(id)));
+    }
+    if (options.method === "PATCH") {
+      if (service.failSave) return new Response(null, { status: 503 });
+      const patch = JSON.parse(options.body);
+      assert.equal(patch.id, undefined, "Updates must respect immutable database identifiers");
+      rows.forEach(row => Object.assign(row, patch));
+      return Response.json(rows.map(row => ({ id: row.id })));
+    }
+    if (url.searchParams.get("select") === "banner_path") return Response.json(rows.map(row => ({ banner_path: row.banner_path })));
+    rows.sort((a, b) => b.created_at.localeCompare(a.created_at) || b.id.localeCompare(a.id));
+    const offset = Number(url.searchParams.get("offset") ?? 0);
+    return Response.json(rows.slice(offset, offset + Number(url.searchParams.get("limit"))));
+  });
+  return service;
+}
+
+test("offer creation requires a current admin session, valid text and an actual supported image", async (t) => {
+  const service = mockPromotions(t);
+  assert.ok((await savePromotion({}, promotionForm())).error);
+  assert.equal(service.uploads.length, 0);
+  globalThis.restaurantTestCookies.set("lsm_admin", testToken);
+  for (const [key, value] of [["title", " "], ["title", "x".repeat(121)], ["title", "two\nlines"], ["description", " "], ["description", "word ".repeat(5001)], ["description_en", "word ".repeat(5001)], ["description_zh_tw", "字 ".repeat(5001)], ["branchIds", "invalid"], ["visibility", "anything"], ["id", "invalid"]]) {
+    const form = promotionForm();
+    form.set(key, value);
+    assert.ok((await savePromotion({}, form)).error, key);
+  }
+  for (const file of [new File(["<svg/>"], "image.svg", { type: "image/svg+xml" }), new File(["<html/>"], "fake.png", { type: "image/png" }), new File([new Uint8Array(3 * 1024 * 1024 + 1)], "large.png", { type: "image/png" })]) {
+    const form = promotionForm();
+    form.set("banner", file);
+    assert.ok((await savePromotion({}, form)).error);
+  }
+  const form = promotionForm();
+  form.delete("banner");
+  assert.ok((await savePromotion({}, form)).error);
+  const noBranches = promotionForm();
+  noBranches.delete("branchIds");
+  assert.ok((await savePromotion({}, noBranches)).error);
+  assert.equal(service.uploads.length, 0);
+  assert.equal(service.rows.size, 0);
+});
+
+test("branch offer edits preserve banners, replace images and reject stale updates", async (t) => {
+  const service = mockPromotions(t);
+  globalThis.restaurantTestCookies.set("lsm_admin", testToken);
+  const form = promotionForm();
+  form.set("branchIds", "tan-binh");
+  form.set("isMaster", "true");
+  assert.ok((await savePromotion({}, form)).error, "A forged master flag must not grant another branch");
+  form.set("branchIds", "quan-7");
+  assert.ok((await savePromotion({}, form)).success);
+  const saved = service.rows.get(form.get("id"));
+  assert.deepEqual(saved.branch_ids, ["quan-7"], "Branch scope comes from the database session");
+  assert.equal(saved.title, "Ưu đãi mới");
+  assert.equal(saved.description, "Mô tả một dòng.");
+  const originalBanner = saved.banner_path;
+  form.delete("banner");
+  form.set("revision", saved.revision);
+  form.set("title", "Updated title");
+  assert.ok((await savePromotion({}, form)).success);
+  assert.equal(saved.banner_path, originalBanner);
+  assert.equal(service.uploads.length, 1);
+  assert.ok((await savePromotion({}, form)).error, "Stale edits must not overwrite newer content");
+  form.set("revision", saved.revision);
+  form.set("banner", new File([bannerPng], "replacement.png", { type: "image/png" }));
+  assert.ok((await savePromotion({}, form)).success);
+  assert.notEqual(saved.banner_path, originalBanner);
+  const toggle = new FormData();
+  toggle.set("id", saved.id);
+  toggle.set("revision", saved.revision);
+  toggle.set("visible", "false");
+  assert.ok((await togglePromotion({}, toggle)).success);
+  assert.equal((await getPromotions()).promotions.length, 0, "Hidden offers must not enter public data");
+  assert.equal((await getPromotions("quan-7", true)).promotions.length, 1);
+  assert.ok((await togglePromotion({}, toggle)).error, "Stale toggles must fail");
+  toggle.set("revision", saved.revision);
+  toggle.set("visible", "true");
+  assert.ok((await togglePromotion({}, toggle)).success);
+  const [visible] = (await getPromotions()).promotions;
+  assert.match(visible.banner_url, /^https:\/\/test-project.supabase.co\/storage\/v1\/object\/public\/promotion-banners\//);
+  assert.equal(visible.id, saved.id);
+});
+
+test("master admins may select several branches and branch admins cannot change shared offers", async (t) => {
+  const service = mockPromotions(t);
+  globalThis.restaurantTestCookies.set("lsm_admin", testToken);
+  testAdmin.is_master = true;
+  for (const branchIds of [["quan-7", "tan-binh"], ["quan-7", "binh-tan", "tan-binh"], ["tan-binh"]]) {
+    const form = promotionForm();
+    form.delete("branchIds");
+    branchIds.forEach(id => form.append("branchIds", id));
+    assert.ok((await savePromotion({}, form)).success);
+    const row = service.rows.get(form.get("id"));
+    assert.deepEqual(row.branch_ids, branchIds);
+    assert.equal(row.branch_id, branchIds.length === 1 ? branchIds[0] : null);
+    form.set("revision", row.revision);
+    testAdmin.is_master = false;
+    form.set("branchIds", "quan-7");
+    const uploads = service.uploads.length;
+    assert.ok((await savePromotion({}, form)).error);
+    assert.equal(service.uploads.length, uploads, "Unauthorized edits must not upload files");
+    const toggle = new FormData();
+    toggle.set("id", row.id);
+    toggle.set("revision", row.revision);
+    toggle.set("visible", "false");
+    assert.ok((await togglePromotion({}, toggle)).error);
+    assert.equal(row.is_visible, true);
+    testAdmin.is_master = true;
+    assert.ok((await togglePromotion({}, toggle)).success);
+  }
+  assert.equal((await getPromotions("quan-7", true, 1, 12, true)).promotions.length, 0, "A branch admin must not list shared offers as editable");
+  assert.equal((await getPromotions("quan-7", true)).promotions.length, 2, "Master branch filters include shared offers");
+});
+
+test("offer upload and database failures preserve saved content and return a safe error", async (t) => {
+  const service = mockPromotions(t);
+  globalThis.restaurantTestCookies.set("lsm_admin", testToken);
+  const form = promotionForm();
+  service.failUpload = true;
+  assert.ok((await savePromotion({}, form)).error);
+  assert.equal(service.rows.size, 0);
+  service.failUpload = false;
+  assert.ok((await savePromotion({}, form)).success);
+  const saved = service.rows.get(form.get("id"));
+  const snapshot = structuredClone(saved);
+  form.set("revision", saved.revision);
+  form.set("title", "Should not be saved");
+  service.failSave = true;
+  const result = await savePromotion({}, form);
+  assert.ok(result.error);
+  assert.doesNotMatch(result.error, /sb_secret|Supabase|HTTP/);
+  assert.deepEqual(saved, snapshot);
+});
+
+test("offer pagination excludes hidden content while retaining every visible offer", async (t) => {
+  const service = mockPromotions(t);
+  for (let index = 0; index < 16; index++) {
+    const id = randomUUID();
+    service.rows.set(id, { id, branch_ids: index % 2 ? ["tan-binh"] : ["quan-7", "binh-tan", "tan-binh"], title: `Offer ${index}`, description: "Description", description_en: "", description_zh_tw: "", banner_path: `${id}/${randomUUID()}.png`, is_visible: index < 14, revision: randomUUID(), created_at: new Date().toISOString() });
+  }
+  const first = await getPromotions();
+  const second = await getPromotions(null, false, 2);
+  assert.equal(first.promotions.length, 12);
+  assert.equal(first.hasNext, true);
+  assert.equal(second.promotions.length, 2);
+  assert.equal(second.hasNext, false);
+  assert.equal(new Set([...first.promotions, ...second.promotions].map(row => row.id)).size, 14);
+  assert.ok([...first.promotions, ...second.promotions].every(row => row.is_visible));
+});
+
+test("offer descriptions retain paragraphs, emoji and 5,000 words in each language", async (t) => {
+  const service = mockPromotions(t);
+  globalThis.restaurantTestCookies.set("lsm_admin", testToken);
+  const form = promotionForm();
+  const description = "🎉 ƯU ĐÃI NHÓM\n\n✔ Từ 8–15 khách: giảm 10%\n✔ Từ 16 khách: giảm 15%\n\nNhớ đặt bàn trước nhé!";
+  form.set("description", description);
+  form.set("description_en", "🎉 GROUP OFFERS\n\n✔ Book your table in advance!");
+  form.set("description_zh_tw", "🎉 團體優惠\n\n✔ 請提前訂位！");
+  assert.ok((await savePromotion({}, form)).success);
+  const row = service.rows.get(form.get("id"));
+  for (const key of ["description", "description_en", "description_zh_tw"]) assert.equal(row[key], form.get(key));
+  assert.equal(countPromotionWords("\n\t \u00a0\u3000"), 0);
+  assert.equal(countPromotionWords("một\n\n hai\tba\u00a0bốn\u3000năm"), 5);
+  for (const key of ["description", "description_en", "description_zh_tw"]) {
+    form.set("revision", row.revision);
+    form.delete("banner");
+    form.set(key, Array(5000).fill("từ").join("\u00a0"));
+    assert.ok((await savePromotion({}, form)).success, `${key}: exactly 5,000 words are allowed`);
+    assert.equal(countPromotionWords(row[key]), 5000);
+  }
+});
+
+test("offer localization prefers the selected language, then English, then Vietnamese", () => {
+  const promotion = { description: "Nội dung tiếng Việt", description_en: "English description", description_zh_tw: "繁體中文內容" };
+  assert.deepEqual(getPromotionDescription(promotion, "vi"), { text: promotion.description, language: "vi" });
+  assert.deepEqual(getPromotionDescription(promotion, "en"), { text: promotion.description_en, language: "en" });
+  assert.deepEqual(getPromotionDescription(promotion, "zh-TW"), { text: promotion.description_zh_tw, language: "zh-TW" });
+  promotion.description_zh_tw = "\n ";
+  assert.deepEqual(getPromotionDescription(promotion, "zh-TW"), { text: promotion.description_en, language: "en" });
+  promotion.description_en = "";
+  for (const locale of ["vi", "en", "zh-TW"]) assert.deepEqual(getPromotionDescription(promotion, locale), { text: promotion.description, language: "vi" });
 });
