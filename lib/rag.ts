@@ -22,6 +22,7 @@ export type RagSource = {
   score: number; matchingTerms: string[]; topicMatches: number; primaryBranchIds: string[];
   answerFacts?: string[];
   answerLanguage?: RagLanguage; answerTitle?: string;
+  translatedContent?: string;
 };
 
 export function detectBranches(question: string) {
@@ -33,6 +34,12 @@ export function searchKnowledge(question: string, branchId: string, language = d
   if (!["quan-7", "binh-tan", "tan-binh"].includes(branchId)) throw new Error("Invalid branch");
   const normalized = normalize(question).replace(/[’‘]/g, "'");
   if (detectBranches(question).some(branch => branch.id !== branchId)) return [];
+  const guide = ragKnowledge.find(document => document.branchIds.includes(branchId) && document.questionPattern?.test(normalized));
+  if (guide) return [{
+    id: guide.id, branchIds: guide.branchIds, title: guide.title, content: guide.content, source: guide.source,
+    translatedContent: language === "vi" ? undefined : guide.translations?.[language === "en" ? 0 : 1],
+    score: 100, matchingTerms: tokens(question), topicMatches: 1, primaryBranchIds: [branchId],
+  }];
   const policyQuestion = /quay|tu phuc vu|dung chung|di ung|thanh vien|sinh nhat|\ballerg|\bhow spicy\b|\bspiciness\b|\b(?:less|more|not|very|too) spicy\b|\bis\b.+\bspicy\s*[?.!]*$|\bshar(?:e|ing)\b|\bmembership\b/.test(normalized);
   const queryText = ` ${menuText(question)} `;
   let menuItems = policyQuestion ? [] : menuCatalog.flatMap(item => {
@@ -103,7 +110,7 @@ export function searchKnowledge(question: string, branchId: string, language = d
     && !/(chung|phu phi|vat|thue|ngay le|dat ban|giam gia|uu dai|khuyen mai)/.test(normalized)) return [];
   const queryTextForKnowledge = branchNames.reduce((text, branch) => text.replace(branch.pattern, " "), normalized);
   const query = tokens(queryLanguage === "en" ? ragSearchText(queryTextForKnowledge) : queryTextForKnowledge);
-  const documents = ragKnowledge.filter(document => document.branchIds.includes(branchId));
+  const documents = ragKnowledge.filter(document => document.branchIds.includes(branchId) && !document.questionPattern);
   const indexed = documents.map(document => ({ document, words: tokens(`${document.title} ${document.keywords} ${document.content}`) }));
   // ponytail: lexical retrieval for the small approved corpus; add embeddings when paraphrase evaluation requires them.
   return indexed.map(({ document, words }) => {
