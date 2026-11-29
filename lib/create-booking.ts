@@ -1,4 +1,5 @@
 import "server-only";
+import { revalidatePath } from "next/cache";
 import { getBranch, type Branch } from "@/data/company";
 import { isBookingDate, lastBookingTime, maxGuests, restaurantClock, timeSlots, type Booking, type BookingResult, type BookingSource } from "@/lib/booking";
 import { notifyBooking } from "@/lib/booking-email";
@@ -56,6 +57,7 @@ export async function createBooking(form: FormData, branch: Branch | undefined, 
     }
     const savedBranch = getBranch(saved?.branch_id);
     if (!saved || !savedBranch) throw new Error("Booking could not be read after submission.");
+    revalidatePath("/admin/reports");
     const sent = await notifyBooking(saved);
     return {
       confirmation: { reference: saved.id, branch: savedBranch },
