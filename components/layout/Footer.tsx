@@ -39,6 +39,7 @@ export default async function Footer() {
                     <strong>{t("Chi nhánh {branch}", { branch: branch.name })}</strong>
                     <span>{branch.address}</span>
                   </a>
+                  <a href={`tel:${branch.hotline}`}>{t("Hotline")}: {branch.hotline}</a>
                 </address>
               </li>
             ))}

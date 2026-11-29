@@ -1,10 +1,9 @@
-export const menuBranch = { id: "binh-tan", name: "Bình Tân", address: "154-165 Trần Văn Giàu, Phường An Lạc, TP. Hồ Chí Minh, Việt Nam", hotline: "0909090909", isPlaceholder: false } as const;
+export const menuBranch = { id: "binh-tan", name: "Bình Tân", address: "154-165 Trần Văn Giàu, Phường An Lạc, TP. Hồ Chí Minh, Việt Nam", hotline: "0888376363", isPlaceholder: false } as const;
 
 export const branches = [
-  { id: "quan-7", name: "Quận 7", address: "1040 Nguyễn Văn Linh, Phường Tân Hưng, TP. Hồ Chí Minh, Việt Nam", hotline: "0909090909", isPlaceholder: false },
+  { id: "quan-7", name: "Quận 7", address: "1040 Nguyễn Văn Linh, Phường Tân Hưng, TP. Hồ Chí Minh, Việt Nam", hotline: "0833276363", isPlaceholder: false },
   menuBranch,
-  // Sample contact details; replace and clear isPlaceholder before announcing this location.
-  { id: "tan-binh", name: "Tân Bình", address: "2A Bế Văn Đàn, Phường Tân Bình, TP. Hồ Chí Minh", hotline: "0900000000", isPlaceholder: false },
+  { id: "tan-binh", name: "Tân Bình", address: "2A Bế Văn Đàn, Phường Tân Bình, TP. Hồ Chí Minh", hotline: "0886146363", isPlaceholder: false },
 ] as const;
 
 export type Branch = (typeof branches)[number];
