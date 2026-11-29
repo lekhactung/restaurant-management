@@ -26,7 +26,7 @@ function formatFallback(branchName: string, sources: Sources, branches: { id: st
       }
     } else {
       const primary = sources.find(source => source.primaryBranchIds.includes(branch.id));
-      addFact(primary ? language === "vi" ? primary.content : ragTranslationUnavailable[language] : ragMissingAnswer[language], branch.name);
+      addFact(primary ? language === "vi" ? primary.content : primary.translatedContent ?? ragTranslationUnavailable[language] : ragMissingAnswer[language], branch.name);
     }
   }
   const groups = new Map<string, string[]>();
@@ -59,7 +59,7 @@ export async function generateRagAnswer(question: string, branchName: string, so
       model,
       store: false,
       system_instruction: SYSTEM_INSTRUCTION,
-      input: JSON.stringify({ branch: branchName, branches, question, response_language: language, sources: sources.map(({ id, branchIds, primaryBranchIds, title, content, answerFacts, answerTitle }) => ({ id, branch_ids: branchIds, primary_for_branch_ids: primaryBranchIds, title, content, answer_title: answerTitle, answer_facts: answerFacts })) }),
+      input: JSON.stringify({ branch: branchName, branches, question, response_language: language, sources: sources.map(({ id, branchIds, primaryBranchIds, title, content, translatedContent, answerFacts, answerTitle }) => ({ id, branch_ids: branchIds, primary_for_branch_ids: primaryBranchIds, title, content: translatedContent ?? content, answer_title: answerTitle, answer_facts: answerFacts })) }),
       generation_config: { max_output_tokens: 2000 },
       response_format: {
         type: "text", mime_type: "application/json",
