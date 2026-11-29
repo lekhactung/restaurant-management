@@ -22,6 +22,7 @@ const { detectBranches } = await import("../lib/rag.ts");
 const { retrieveQuestionSources } = await import("../lib/rag.ts");
 const { generateRagAnswer } = await import("../lib/gemini-rag.ts");
 const { ragQuestionGroups } = await import("../data/rag-questions.ts");
+const { ragKnowledge } = await import("../data/rag-knowledge.ts");
 const { faqAnswers } = await import("../data/faq-answers.ts");
 const { faqAnswerTranslations } = await import("../data/faq-answer-translations.ts");
 const { ragMenuItems } = await import("../data/rag-menu.ts");
@@ -44,7 +45,7 @@ afterEach(() => {
 
 test("static FAQ answers cover every question and preserve confirmed prices and policy boundaries", () => {
   const questions = ragQuestionGroups.flatMap(group => group.questions.map(({ question }) => question));
-  assert.equal(questions.length, 102);
+  assert.equal(questions.length, 115);
   assert.deepEqual(Object.keys(faqAnswers).sort(), [...questions].sort());
   for (const question of questions) assert.ok(faqAnswers[question].trim().length >= 20, question);
   assert.match(faqAnswers["Lẩu Laksa Tân Bình giá bao nhiêu?"], /129\.000/);
@@ -71,6 +72,7 @@ test("suggested questions retrieve the intended sources for each requested branc
 
 test("customer FAQ questions retrieve the intended public facts for every branch", () => {
   const expected = [
+    ["website-booking"], ["website-feedback"],
     ["walk-in"], ["contact-quan-7", "contact-binh-tan", "contact-tan-binh"],
     ["menu-MON-007", "menu-TB-007"], ["vat"], ["deposit"], ["sharing"], ["membership"], ["invoice"],
   ];
@@ -80,6 +82,69 @@ test("customer FAQ questions retrieve the intended public facts for every branch
     for (const id of expected[index]) assert.ok(scope.sources.some(source => source.id === id), `${question}: ${id}`);
     for (const branch of scope.branches) assert.ok(scope.sources.some(source => source.primaryBranchIds.includes(branch.id) && expected[index].includes(source.id)), `${question}: ${branch.name}`);
   }
+});
+
+test("website guidance answers booking, feedback and navigation questions in all supported languages without Gemini", async () => {
+  const cases = [
+    ["how to send a booking", "en", "website-booking", "/booking"],
+    ["How do I book a table online?", "en", "website-booking", "phone number"],
+    ["How can I make a reservation?", "en", "website-booking", "Pending confirmation"],
+    ["Where can I reserve a table?", "en", "website-booking", "/booking"],
+    ["Tôi muốn đặt bàn", "vi", "website-booking", "Gửi yêu cầu đặt bàn"],
+    ["cach dat ban tren website", "vi", "website-booking", "Chờ xác nhận"],
+    ["如何在網站訂位？", "zh-TW", "website-booking", "/booking"],
+    ["Why can't I select a time slot?", "en", "website-booking-help", "choose another date"],
+    ["how to send feedback", "en", "website-feedback", "/feedback"],
+    ["How can I make a complaint?", "en", "website-feedback", "5,000 characters"],
+    ["gui gop y nhu the nao", "vi", "website-feedback", "Gửi phản hồi"],
+    ["如何在網站提交意見？", "zh-TW", "website-feedback", "/feedback"],
+    ["How do I track my feedback ticket?", "en", "website-feedback-ticket", "no public ticket tracking page"],
+    ["Mã ticket góp ý dùng để làm gì?", "vi", "website-feedback-ticket", "không tra cứu được"],
+    ["如何查詢意見回饋進度？", "zh-TW", "website-feedback-ticket", "沒有公開"],
+    ["How do I view the menu?", "en", "website-menu", "/menu"],
+    ["如何查看菜單？", "zh-TW", "website-menu", "上一頁"],
+    ["How do I search the FAQ?", "en", "website-faq", "/faq"],
+    ["How do I change the website language?", "en", "website-language", "language selector"],
+    ["如何切換網站語言？", "zh-TW", "website-language", "語言選單"],
+    ["Where can I find contact details on the website?", "en", "website-contact", "Google Maps"],
+    ["Website này có những chức năng nào?", "vi", "website-overview", "/feedback"],
+    ["What can I do on this website?", "en", "website-overview", "/booking"],
+  ];
+  for (const [question, language, sourceId, expected] of cases) {
+    const scope = retrieveQuestionSources(question, language === "vi" ? "en" : "vi");
+    assert.equal(scope.language, language, question);
+    assert.deepEqual(scope.sources.map(source => source.id), [sourceId], question);
+    assert.equal(scope.branches.length, 3, question);
+    const result = await generateRagAnswer(question, "All branches", scope.sources, scope.branches, scope.language);
+    assert.equal(result.mode, "retrieval", question);
+    assert.ok(result.answer.includes(expected), `${question}: ${result.answer}`);
+    assert.doesNotMatch(result.answer, /don't have confirmed information|temporarily unavailable|暫時無法提供/);
+  }
+  const scoped = retrieveQuestionSources("How do I book a table at District 7?");
+  assert.deepEqual(scoped.branches.map(branch => branch.id), ["quan-7"]);
+  assert.deepEqual(scoped.sources[0].primaryBranchIds, ["quan-7"]);
+});
+
+test("website help keeps grounded localized instructions when Gemini fails", async () => {
+  const question = "how to send a booking";
+  const scope = retrieveQuestionSources(question);
+  process.env.GEMINI_API_KEY = "test-website-help-key";
+  let calls = 0;
+  globalThis.ragGeminiMock = (_options, params) => {
+    calls++;
+    const input = JSON.parse(params.input);
+    assert.equal(input.question, question);
+    assert.equal(input.response_language, "en");
+    assert.equal(input.sources.length, 1);
+    assert.ok(input.sources[0].content.includes("Send reservation request"));
+    throw Object.assign(new Error("SECRET_PROVIDER_ERROR"), { status: 429 });
+  };
+  const result = await generateRagAnswer(question, "All branches", scope.sources, scope.branches, scope.language);
+  assert.equal(calls, 1);
+  assert.equal(result.mode, "retrieval");
+  assert.match(result.answer, /\/booking.*Send reservation request/);
+  assert.doesNotMatch(result.answer, /SECRET_PROVIDER_ERROR|Gửi yêu cầu đặt bàn/);
+  for (const guide of ragKnowledge.filter(document => document.questionPattern)) assert.equal(guide.translations.length, 2, guide.id);
 });
 
 test("every FAQ question is translated and retains its sources and branch scope in each language", () => {
@@ -570,4 +635,18 @@ test("public chat uses the UI language only when the question has no explicit la
   assert.doesNotMatch(english.answer, /VND|VAT|Bắp cải/);
   const vietnamese = await askCustomerChat("Lẩu tứ xuyên có nguyên liệu gì?");
   assert.match(vietnamese.answer, /Nguyên liệu đã xác nhận/);
+});
+
+test("public chat provides booking and feedback instructions for the reported English questions", async t => {
+  t.mock.method(Date, "now", () => 1_800_000_360_000);
+  globalThis.ragCookies = { get: name => name === "lsm-language" ? { value: "vi" } : undefined };
+  t.after(() => { delete globalThis.ragCookies; });
+  const booking = await askCustomerChat("how to send a booking");
+  assert.match(booking.answer, /\/booking.*Send reservation request/);
+  assert.match(booking.answer, /Pending confirmation/);
+  assert.doesNotMatch(booking.answer, /don't have confirmed information/);
+  const feedback = await askCustomerChat("how to send feedback");
+  assert.match(feedback.answer, /\/feedback.*Send feedback/);
+  assert.match(feedback.answer, /phone number.*optional/);
+  assert.doesNotMatch(feedback.answer, /Gửi phản hồi|don't have confirmed information/);
 });
