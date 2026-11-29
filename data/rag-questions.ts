@@ -2,6 +2,21 @@ export type RagQuestion = { question: string; expectedSourceIds: string[] };
 export type RagQuestionGroup = { id: string; label: string; questions: RagQuestion[] };
 
 export const ragQuestionGroups: RagQuestionGroup[] = [
+  { id: "website", label: "Hướng dẫn sử dụng website", questions: [
+    { question: "Website này có những chức năng nào?", expectedSourceIds: ["website-overview"] },
+    { question: "Làm thế nào để gửi yêu cầu đặt bàn trên website?", expectedSourceIds: ["website-booking"] },
+    { question: "Cần điền những thông tin nào khi đặt bàn trực tuyến?", expectedSourceIds: ["website-booking"] },
+    { question: "Gửi yêu cầu đặt bàn xong tôi cần làm gì?", expectedSourceIds: ["website-booking"] },
+    { question: "Có thể đặt bàn trực tiếp qua chatbot không?", expectedSourceIds: ["website-booking"] },
+    { question: "Không chọn được giờ đặt bàn thì phải làm sao?", expectedSourceIds: ["website-booking-help"] },
+    { question: "Làm thế nào để gửi góp ý trên website?", expectedSourceIds: ["website-feedback"] },
+    { question: "Gửi góp ý có bắt buộc nhập số điện thoại và tên nhân viên không?", expectedSourceIds: ["website-feedback"] },
+    { question: "Mã ticket góp ý dùng để làm gì và theo dõi ở đâu?", expectedSourceIds: ["website-feedback-ticket"] },
+    { question: "Làm thế nào để xem thực đơn và chuyển trang menu?", expectedSourceIds: ["website-menu"] },
+    { question: "Tôi tìm câu hỏi và câu trả lời trên trang FAQ như thế nào?", expectedSourceIds: ["website-faq"] },
+    { question: "Làm thế nào để đổi ngôn ngữ trên website?", expectedSourceIds: ["website-language"] },
+    { question: "Tôi tìm địa chỉ và thông tin liên hệ trên website ở đâu?", expectedSourceIds: ["website-contact"] },
+  ] },
   { id: "invoice", label: "Hóa đơn điện tử", questions: [
     { question: "Nhà hàng có xuất hóa đơn điện tử không?", expectedSourceIds: ["invoice"] },
     { question: "Xuất hóa đơn cần email, mã số thuế và thông tin công ty nào?", expectedSourceIds: ["invoice"] },
