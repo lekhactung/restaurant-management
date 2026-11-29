@@ -39,6 +39,7 @@ export async function submitFeedback(_previous: FeedbackResult, form: FormData):
     }))[0];
     if (!saved) throw new Error("Feedback ticket could not be read after submission.");
     revalidatePath("/admin/feedback");
+    revalidatePath("/admin/reports");
     return { ticketNumber: saved.ticket_number };
   } catch (error) {
     console.error("Feedback storage error", error);
