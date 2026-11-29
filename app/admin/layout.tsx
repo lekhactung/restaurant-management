@@ -11,22 +11,19 @@ async function AdminControls() {
   const { t } = await getI18n();
   await connection();
   const access = await getAdminAccess();
-  if (!access) return null;
-  return <>
-    <AdminNav />
-    <form action={signOut}><button className="btn-border" type="submit">{t("Đăng xuất")}</button></form>
-  </>;
+  if (!access) return <Link href="/">{t("Về trang chủ")} <span aria-hidden="true">↗</span></Link>;
+  return <AdminNav>
+    <form action={signOut}><button type="submit">{t("Đăng xuất")}</button></form>
+  </AdminNav>;
 }
 
-export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const { t } = await getI18n();
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
   return <main className="admin-page">
     <header className="site-wrap admin-header">
       <span>Liu Shan Men</span>
       <div className="button-row">
         <LanguageSwitcher />
         <Suspense fallback={null}><AdminControls /></Suspense>
-        <Link href="/">{t("Về trang chủ")} <span aria-hidden="true">↗</span></Link>
       </div>
     </header>
     {children}
