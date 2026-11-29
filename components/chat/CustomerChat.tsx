@@ -107,7 +107,7 @@ export default function CustomerChat() {
         <div className={styles.content} ref={content}>
           <div className={styles.greeting}>
             <p><strong>{t("Chào bạn, Liu Shan Men đây!")}</strong></p>
-            <p>{t("Bạn có thể hỏi về menu, giá, giờ phục vụ và chính sách nhà hàng.")}</p>
+            <p>{t("Bạn có thể hỏi về menu, giá, giờ phục vụ, chính sách và cách sử dụng website.")}</p>
           </div>
           <nav className={styles.shortcuts} aria-label={t("Hỗ trợ nhanh")}>
             {shortcuts.map(({ href, label, description }) => (
