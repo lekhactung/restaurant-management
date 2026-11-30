@@ -3,8 +3,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { branches } from "@/data/company";
 import { menuImage, menuPages } from "@/data/menu";
-import { Suspense } from "react";
-import PromotionBoard from "@/components/promotions/PromotionBoard";
 
 const highlights = [4, 7, 12];
 

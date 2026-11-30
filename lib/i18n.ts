@@ -10,6 +10,9 @@ export function parseLocale(value: unknown): Locale {
 
 // Vietnamese is the source copy. Each entry contains English and Traditional Chinese.
 export const messages: Record<string, readonly [string, string]> = {
+  "Chưa cập nhật đặt bàn. Vui lòng đợi ít phút rồi thử lại.": ["The booking was not updated. Please wait a few minutes and try again.", "訂位尚未更新，請稍候幾分鐘再試。"],
+  "Bạn thao tác quá nhanh. Vui lòng thử lại sau {seconds} giây.": ["Too many requests. Please try again in {seconds} seconds.", "操作過於頻繁，請在 {seconds} 秒後再試。"],
+  "Tạm thời chưa kiểm tra được giới hạn. Vui lòng thử lại sau.": ["Unable to check the request limit right now. Please try again later.", "暫時無法檢查請求限制，請稍後再試。"],
   "Báo cáo": ["Reports", "報表"],
   "Báo cáo quản trị": ["Admin reports", "管理報表"],
   "Bộ lọc báo cáo": ["Report filters", "報表篩選"],
@@ -55,6 +58,7 @@ export const messages: Record<string, readonly [string, string]> = {
   "Tiêu đề ưu đãi": ["Promotion title", "優惠標題"],
   "Mô tả ngắn": ["Short description", "簡短說明"],
   "Ảnh banner": ["Banner image", "橫幅圖片"],
+  "Tải banner": ["Download banner", "下載橫幅"],
   "Chi nhánh áp dụng": ["Applicable branch", "適用分店"],
   "Hiển thị": ["Visibility", "顯示設定"],
   "Đang ẩn": ["Hidden", "已隱藏"],
@@ -76,7 +80,8 @@ export const messages: Record<string, readonly [string, string]> = {
   "Không chọn ảnh mới để giữ banner hiện tại.": ["Leave the file empty to keep the current banner.", "不選擇新圖片即可保留目前橫幅。"],
   "Nhập tiêu đề tối đa 120 ký tự và mô tả một dòng tối đa 240 ký tự.": ["Enter a title of up to 120 characters and a single-line description of up to 240 characters.", "請輸入最多 120 字元的標題，以及最多 240 字元的單行說明。"],
   "Vui lòng chọn chi nhánh hợp lệ.": ["Please choose a valid branch.", "請選擇有效的分店。"],
-  "Chọn ảnh JPG, PNG hoặc WebP hợp lệ, tối đa 3 MB.": ["Choose a valid JPG, PNG or WebP image, up to 3 MB.", "請選擇有效的 JPG、PNG 或 WebP 圖片，最大 3 MB。"],
+  "Chọn ảnh JPG, PNG hoặc WebP tĩnh hợp lệ, tối đa 3 MB và 25 triệu pixel.": ["Choose a valid static JPG, PNG or WebP image, up to 3 MB and 25 megapixels.", "請選擇有效的靜態 JPG、PNG 或 WebP 圖片，最大 3 MB、2,500 萬像素。"],
+  "Ảnh tĩnh, tối đa 25 triệu pixel. Hệ thống tự giảm dung lượng và giữ nguyên tỷ lệ.": ["Static images, up to 25 megapixels. Images are automatically compressed while preserving their proportions.", "限靜態圖片，最多 2,500 萬像素。系統會自動壓縮並保留原始比例。"],
   "Vui lòng tải ảnh banner lên.": ["Please upload a banner image.", "請上傳橫幅圖片。"],
   "Tin đã thay đổi hoặc bạn không có quyền sửa. Vui lòng tải lại trang.": ["This promotion has changed or you do not have permission to edit it. Please reload the page.", "此優惠已變更，或您沒有編輯權限。請重新載入頁面。"],
   "Đã lưu tin ưu đãi.": ["Promotion saved.", "優惠已儲存。"],

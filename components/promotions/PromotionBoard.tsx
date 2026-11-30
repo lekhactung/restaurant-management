@@ -14,7 +14,7 @@ export default async function PromotionBoard({ home = false, page = 1 }: { home?
     return <p className="field-hint" role="status">{t("Chưa tải được ưu đãi. Vui lòng thử lại sau.")}</p>;
   }
   return <>
-    {data.promotions.length ? <div className="promotion-grid">{data.promotions.map(promotion => <PromotionCard key={promotion.id} promotion={promotion} />)}</div>
+    {data.promotions.length ? <div className="promotion-grid">{data.promotions.map((promotion, index) => <PromotionCard key={promotion.id} promotion={promotion} columns={Math.min(data.promotions.length, 3)} eager={!home && index === 0} />)}</div>
       : <div className="summary-card admin-empty"><h3>{t("Chưa có ưu đãi đang hiển thị")}</h3><p>{t("Các chương trình mới sẽ được cập nhật tại đây.")}</p></div>}
     {!home && (page > 1 || data.hasNext) && <nav className="button-row feedback-pagination" aria-label={t("Phân trang ưu đãi")}>
       {page > 1 && <Link className="btn-border" href={`/promotions?page=${page - 1}`}>{t("Trước")}</Link>}

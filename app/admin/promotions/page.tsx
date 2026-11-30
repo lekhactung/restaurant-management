@@ -7,7 +7,7 @@ import AdminLogin from "@/components/booking/AdminLogin";
 import PageBanner from "@/components/layout/PageBanner";
 import PromotionForm, { PromotionVisibilityForm } from "@/components/promotions/PromotionForm";
 import { branches, getBranch } from "@/data/company";
-import { getAdminAccess } from "@/lib/admin-session";
+import { getAdminPageAccess } from "@/lib/admin-action-access";
 import { getI18n } from "@/lib/locale";
 import { getPromotions } from "@/lib/promotion-store";
 
@@ -20,8 +20,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 async function PromotionAdmin({ searchParams }: Props) {
   await connection();
-  const { t } = await getI18n();
-  const access = await getAdminAccess();
+  const { t, locale } = await getI18n();
+  const { access, error, limited } = await getAdminPageAccess(locale);
+  if (limited) return <p className="form-error" role="alert">{error}</p>;
   if (!access) return <AdminLogin />;
   const params = await searchParams;
   const branch = access.isMaster ? getBranch(params.branch) : access.branch;

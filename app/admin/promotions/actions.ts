@@ -3,7 +3,7 @@
 import { randomUUID } from "node:crypto";
 import { revalidatePath } from "next/cache";
 import { branches, getBranch } from "@/data/company";
-import { getAdminAccess } from "@/lib/admin-session";
+import { getAdminActionAccess } from "@/lib/admin-action-access";
 import { databaseRequest } from "@/lib/db";
 import { getI18n } from "@/lib/locale";
 import { uploadPromotionBanner } from "@/lib/promotion-store";
@@ -18,10 +18,10 @@ function refreshPromotions() {
 }
 
 export async function savePromotion(_previous: PromotionResult, form: FormData): Promise<PromotionResult> {
-  const { t } = await getI18n();
+  const { t, locale } = await getI18n();
   try {
-    const access = await getAdminAccess();
-    if (!access) return { error: t("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.") };
+    const { access, error } = await getAdminActionAccess(locale);
+    if (!access) return { error };
     const id = String(form.get("id") ?? "");
     const revision = String(form.get("revision") ?? "");
     const title = String(form.get("title") ?? "").trim();
@@ -54,7 +54,7 @@ export async function savePromotion(_previous: PromotionResult, form: FormData):
     let bannerPath = existing?.banner_path;
     if (file instanceof File && file.size > 0) {
       const uploaded = await uploadPromotionBanner(id, file);
-      if (!uploaded) return { error: t("Chọn ảnh JPG, PNG hoặc WebP hợp lệ, tối đa 3 MB.") };
+      if (!uploaded) return { error: t("Chọn ảnh JPG, PNG hoặc WebP tĩnh hợp lệ, tối đa 3 MB và 25 triệu pixel.") };
       bannerPath = uploaded;
     }
     if (!bannerPath) return { error: t("Vui lòng tải ảnh banner lên.") };
@@ -72,10 +72,10 @@ export async function savePromotion(_previous: PromotionResult, form: FormData):
 }
 
 export async function togglePromotion(_previous: PromotionResult, form: FormData): Promise<PromotionResult> {
-  const { t } = await getI18n();
+  const { t, locale } = await getI18n();
   try {
-    const access = await getAdminAccess();
-    if (!access) return { error: t("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.") };
+    const { access, error } = await getAdminActionAccess(locale);
+    if (!access) return { error };
     const id = String(form.get("id") ?? "");
     const revision = String(form.get("revision") ?? "");
     const visible = form.get("visible");

@@ -10,6 +10,8 @@ services:
     environment:
       SUPABASE_URL: ${SUPABASE_URL:?Set the Supabase project URL}
       SUPABASE_SECRET_KEY: ${SUPABASE_SECRET_KEY:?Set the server-only Supabase secret key}
+      RATE_LIMIT_SECRET: ${RATE_LIMIT_SECRET:?Set a random 64-character hex rate limit secret}
+      RATE_LIMIT_TRUST_PROXY: ${RATE_LIMIT_TRUST_PROXY:-}
       RESEND_API_KEY: ${RESEND_API_KEY:-}
       BOOKING_EMAIL_FROM: ${BOOKING_EMAIL_FROM:-}
       BOOKING_EMAIL_QUAN_7: ${BOOKING_EMAIL_QUAN_7:-}

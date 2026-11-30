@@ -1,16 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getAdminAccess } from "@/lib/admin-session";
+import { getAdminActionAccess } from "@/lib/admin-action-access";
 import { databaseRequest } from "@/lib/db";
 import { feedbackStatuses, type FeedbackUpdateResult } from "@/lib/feedback";
 import { getI18n } from "@/lib/locale";
 
 export async function updateFeedbackStatus(_previous: FeedbackUpdateResult, form: FormData): Promise<FeedbackUpdateResult> {
-  const { t } = await getI18n();
+  const { t, locale } = await getI18n();
   try {
-    const access = await getAdminAccess();
-    if (!access) return { error: t("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.") };
+    const { access, error } = await getAdminActionAccess(locale);
+    if (!access) return { error };
     const id = String(form.get("id") ?? "");
     const status = String(form.get("status") ?? "");
     const previousStatus = String(form.get("previousStatus") ?? "");

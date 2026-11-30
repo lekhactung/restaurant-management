@@ -3,6 +3,8 @@ import type { Locale } from "@/lib/i18n";
 
 export const maxBannerBytes = 3 * 1024 * 1024;
 export const bannerTypes = ["image/jpeg", "image/png", "image/webp"];
+export const bannerCacheSeconds = 30 * 24 * 60 * 60;
+export const promotionBannerPathPattern = /^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}\.(jpg|png|webp)$/;
 export const maxPromotionWords = 5000;
 
 export function countPromotionWords(value: string) {

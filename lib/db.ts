@@ -4,7 +4,7 @@ import type { BranchId } from "@/data/company";
 import type { FeedbackStatus, FeedbackTicket } from "@/lib/feedback";
 import type { AdminReport } from "@/lib/reports";
 
-type DatabaseResource = "bookings" | "admins" | "admin_sessions" | "branch_booking_hours" | "feedback_tickets" | "promotions" | "rpc/booking_dashboard" | "rpc/admin_booking_dashboard" | "rpc/admin_reports";
+type DatabaseResource = "bookings" | "admins" | "admin_sessions" | "branch_booking_hours" | "feedback_tickets" | "promotions" | "rpc/booking_dashboard" | "rpc/admin_booking_dashboard" | "rpc/admin_reports" | "rpc/consume_rate_limits";
 
 export function getDatabaseConfig() {
   const projectUrl = process.env.SUPABASE_URL?.trim();

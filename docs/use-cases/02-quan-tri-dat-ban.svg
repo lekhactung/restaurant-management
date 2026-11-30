@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1540" height="1230" viewBox="0 0 1540 1230" role="img" aria-labelledby="title desc">
+<title id="title">Use case quản trị đặt bàn</title><desc id="desc">Phiên quản trị, xử lý yêu cầu, email và giờ nhận bàn. UC12, UC13, UC14, UC15, UC16, UC17, UC18, UC19, UC27.</desc>
+<defs><marker id="open-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M1,1L9,5L1,9" fill="none" stroke="#567090" stroke-width="1.3"/></marker><marker id="triangle" viewBox="0 0 14 14" refX="12" refY="7" markerWidth="16" markerHeight="16" orient="auto"><path d="M1,1L12,7L1,13Z" fill="white" stroke="#253858" stroke-width="1.2"/></marker></defs>
+<style>text{font-family:'Segoe UI',Arial,sans-serif;fill:#172e48}.title{font-size:32px;font-weight:700}.subtitle{font-size:18px;fill:#52667b}.body{font-size:17px}.actor{font-size:18px;font-weight:600}.id{font-size:15px;font-weight:700;fill:#346088}.uc-label{font-size:18px}.relation{font-size:15px;fill:#52667b;paint-order:stroke;stroke:white;stroke-width:6px;stroke-linejoin:round}.uc{fill:#fff;stroke:#456d96;stroke-width:1.7}.support{fill:#edf6fa;stroke:#678da1;stroke-width:1.6}.association{stroke:#8295a7;stroke-width:1.3;fill:none}.include{stroke:#567090;stroke-width:1.5;fill:none;stroke-dasharray:7 5}.inherit{stroke:#253858;stroke-width:1.8;fill:none}.boundary{fill:#f7f9fc;stroke:#9aafc2;stroke-width:1.5}.boundary-title{font-size:16px;font-weight:700;fill:#4d657c}.footer{font-size:16px;fill:#52667b}</style>
+<rect width="1540" height="1230" fill="white"/>
+<text x="48" y="60" class="title" text-anchor="start">Use case quản trị đặt bàn</text><text x="48" y="94" class="subtitle" text-anchor="start">Phiên quản trị, xử lý yêu cầu, email và giờ nhận bàn</text>
+<rect x="260" y="135" width="1040" height="930" rx="12" class="boundary"/>
+<text x="285" y="164" class="boundary-title" text-anchor="start">LIU SHAN MEN · WEBSITE VÀ NGHIỆP VỤ SERVER</text>
+<path d="M150,650L355,215" class="association"/>
+<path d="M150,650L355,315" class="association"/>
+<path d="M150,650L355,415" class="association"/>
+<path d="M150,650L355,515" class="association"/>
+<path d="M150,650L355,615" class="association"/>
+<path d="M150,650L355,715" class="association"/>
+<path d="M150,650L355,815" class="association"/>
+<path d="M150,650L355,915" class="association"/>
+<path d="M150,650L355,1015" class="association"/>
+<path d="M120,400V585" class="inherit" marker-end="url(#triangle)"/>
+<path d="M845,515H900V695L935,705" class="include" marker-end="url(#open-arrow)"/><text x="965" y="570" class="relation" text-anchor="middle">&lt;&lt;include&gt;&gt;</text>
+<path d="M845,915H900V735L935,725" class="include" marker-end="url(#open-arrow)"/><text x="965" y="850" class="relation" text-anchor="middle">&lt;&lt;include&gt;&gt;</text>
+<path d="M1265,715H1410" class="association"/><g><ellipse cx="600" cy="215" rx="245" ry="40" class="uc"/><text x="600" y="210" class="id" text-anchor="middle">UC12</text><text x="600" y="232" class="uc-label" text-anchor="middle">Đăng nhập quản trị</text></g>
+<g><ellipse cx="600" cy="315" rx="245" ry="40" class="uc"/><text x="600" y="310" class="id" text-anchor="middle">UC13</text><text x="600" y="332" class="uc-label" text-anchor="middle">Đăng xuất quản trị</text></g>
+<g><ellipse cx="600" cy="415" rx="245" ry="40" class="uc"/><text x="600" y="410" class="id" text-anchor="middle">UC14</text><text x="600" y="432" class="uc-label" text-anchor="middle">Xem lịch và danh sách đặt bàn</text></g>
+<g><ellipse cx="600" cy="515" rx="245" ry="40" class="uc"/><text x="600" y="510" class="id" text-anchor="middle">UC15</text><text x="600" y="532" class="uc-label" text-anchor="middle">Tạo đặt bàn từ nguồn khác</text></g>
+<g><ellipse cx="600" cy="615" rx="245" ry="40" class="uc"/><text x="600" y="610" class="id" text-anchor="middle">UC16</text><text x="600" y="632" class="uc-label" text-anchor="middle">Xác nhận yêu cầu đặt bàn</text></g>
+<g><ellipse cx="600" cy="715" rx="245" ry="40" class="uc"/><text x="600" y="710" class="id" text-anchor="middle">UC17</text><text x="600" y="732" class="uc-label" text-anchor="middle">Từ chối yêu cầu đặt bàn</text></g>
+<g><ellipse cx="600" cy="815" rx="245" ry="40" class="uc"/><text x="600" y="810" class="id" text-anchor="middle">UC18</text><text x="600" y="832" class="uc-label" text-anchor="middle">Theo dõi trạng thái email đặt bàn</text></g>
+<g><ellipse cx="600" cy="915" rx="245" ry="40" class="uc"/><text x="600" y="910" class="id" text-anchor="middle">UC19</text><text x="600" y="932" class="uc-label" text-anchor="middle">Gửi lại email thông báo đặt bàn</text></g>
+<g><ellipse cx="600" cy="1015" rx="245" ry="40" class="uc"/><text x="600" y="1010" class="id" text-anchor="middle">UC27</text><text x="600" y="1032" class="uc-label" text-anchor="middle">Cấu hình giờ nhận đặt bàn</text></g>
+<text x="135" y="490" class="relation" text-anchor="start">kế thừa</text>
+<g><ellipse cx="1100" cy="715" rx="165" ry="40" class="support"/><text x="1100" y="699" class="id" text-anchor="middle">H01</text><text x="1100" y="721" class="uc-label" text-anchor="middle">Thử gửi email</text><text x="1100" y="743" class="uc-label" text-anchor="middle">cho chi nhánh</text></g>
+<g stroke="#253858" stroke-width="2.5" fill="none"><circle cx="120" cy="614" r="15"/><path d="M120,629V675M90,644H150M120,675L95,712M120,675L145,712"/></g><text x="120" y="738" class="actor" text-anchor="middle">Quản trị viên</text><g stroke="#253858" stroke-width="2.5" fill="none"><circle cx="120" cy="254" r="15"/><path d="M120,269V315M90,284H150M120,315L95,352M120,315L145,352"/></g><text x="120" y="378" class="actor" text-anchor="middle">Master admin</text><g stroke="#253858" stroke-width="2.5" fill="none"><circle cx="1440" cy="679" r="15"/><path d="M1440,694V740M1410,709H1470M1440,740L1415,777M1440,740L1465,777"/></g><text x="1440" y="803" class="actor" text-anchor="middle">Resend</text>
+<path d="M48,1085H1492" stroke="#d8e1e9"/>
+<text x="48" y="1107" class="footer" text-anchor="start">Tiền điều kiện cho nghiệp vụ: phiên quản trị hợp lệ, đúng quyền chi nhánh.</text>
+<text x="48" y="1135" class="footer" text-anchor="start">Admin chi nhánh: chi nhánh được gán. Master admin: cả ba chi nhánh.</text>
+<text x="48" y="1163" class="footer" text-anchor="start">Xác nhận hoặc từ chối chỉ áp dụng khi yêu cầu còn pending; email gửi cho chi nhánh.</text>
+<text x="1492" y="1208" class="footer" text-anchor="end">Mã nguồn tại 30/11/2026</text>
+</svg>

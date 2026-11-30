@@ -4,13 +4,13 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 import AdminNav from "@/components/booking/AdminNav";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
-import { getAdminAccess } from "@/lib/admin-session";
+import { getAdminPageAccess } from "@/lib/admin-action-access";
 import { signOut } from "./actions";
 
 async function AdminControls() {
-  const { t } = await getI18n();
+  const { t, locale } = await getI18n();
   await connection();
-  const access = await getAdminAccess();
+  const { access } = await getAdminPageAccess(locale);
   if (!access) return <Link href="/">{t("Về trang chủ")} <span aria-hidden="true">↗</span></Link>;
   return <AdminNav>
     <form action={signOut}><button type="submit">{t("Đăng xuất")}</button></form>

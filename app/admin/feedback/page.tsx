@@ -6,7 +6,7 @@ import AdminLogin from "@/components/booking/AdminLogin";
 import FeedbackStatusForm from "@/components/feedback/FeedbackStatusForm";
 import PageBanner from "@/components/layout/PageBanner";
 import { branches, getBranch } from "@/data/company";
-import { getAdminAccess } from "@/lib/admin-session";
+import { getAdminPageAccess } from "@/lib/admin-action-access";
 import { isBookingDate } from "@/lib/booking";
 import { getFeedbackTickets } from "@/lib/db";
 import { feedbackReference, feedbackStatuses, type FeedbackStatus } from "@/lib/feedback";
@@ -23,7 +23,8 @@ type AdminFeedbackProps = { searchParams: Promise<{ branch?: string | string[]; 
 async function FeedbackContent({ searchParams }: AdminFeedbackProps) {
   const { t, locale } = await getI18n();
   await connection();
-  const access = await getAdminAccess();
+  const { access, error, limited } = await getAdminPageAccess(locale);
+  if (limited) return <p className="form-error" role="alert">{error}</p>;
   if (!access) return <AdminLogin />;
   const params = await searchParams;
   const branch = access.isMaster ? getBranch(params.branch) : access.branch;

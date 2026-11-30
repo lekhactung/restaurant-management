@@ -3,7 +3,9 @@
 import { getI18n } from "@/lib/locale";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { authenticateAdmin, endAdminSession, getAdminAccess, startAdminSession } from "@/lib/admin-session";
+import { authenticateAdmin, endAdminSession, startAdminSession } from "@/lib/admin-session";
+import { getAdminActionAccess } from "@/lib/admin-action-access";
+import { checkRateLimit } from "@/lib/rate-limit";
 import { getBranch } from "@/data/company";
 import { bookingSources, bookingWeekdays, timeSlots, type Booking, type BookingHoursResult, type BookingResult, type BookingSource } from "@/lib/booking";
 import { notifyBooking } from "@/lib/booking-email";
@@ -11,10 +13,16 @@ import { createBooking } from "@/lib/create-booking";
 import { databaseRequest } from "@/lib/db";
 
 export async function signIn(_previous: string, form: FormData) {
-  const { t } = await getI18n();
+  const { t, locale } = await getI18n();
   const username = String(form.get("username") ?? "").trim().toLowerCase();
+  const password = String(form.get("password") ?? "");
+  if (!/^[a-z0-9][a-z0-9._@-]{1,63}$/.test(username) || password.length < 24 || password.length > 128) {
+    return t("Tên đăng nhập hoặc mật khẩu không đúng.");
+  }
   try {
-    const account = await authenticateAdmin(username, String(form.get("password") ?? ""));
+    const blocked = await checkRateLimit("login", { locale, username });
+    if (blocked) return blocked;
+    const account = await authenticateAdmin(username, password);
     if (!account) return t("Tên đăng nhập hoặc mật khẩu không đúng.");
     await startAdminSession(account);
   } catch (error) {
@@ -32,8 +40,8 @@ export async function signOut() {
 export async function createAdminBooking(_previous: BookingResult, form: FormData): Promise<BookingResult> {
   const { t, locale } = await getI18n();
   try {
-    const access = await getAdminAccess();
-    if (!access) return { error: t("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.") };
+    const { access, error } = await getAdminActionAccess(locale);
+    if (!access) return { error };
     const branch = access.isMaster ? getBranch(form.get("branchId")) : access.branch;
     if (!branch) return { error: t("Vui lòng chọn chi nhánh đặt bàn.") };
     const source = String(form.get("source") ?? "");
@@ -49,10 +57,10 @@ export async function createAdminBooking(_previous: BookingResult, form: FormDat
 }
 
 export async function retryBookingEmail(_previous: string, form: FormData): Promise<string> {
-  const { t } = await getI18n();
+  const { t, locale } = await getI18n();
   try {
-    const access = await getAdminAccess();
-    if (!access) return t("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.");
+    const { access, error } = await getAdminActionAccess(locale);
+    if (!access) return error;
     const id = String(form.get("id") ?? "");
     if (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id)) return t("Mã yêu cầu không hợp lệ.");
     const query: Record<string, string> = { id: `eq.${id}`, select: "*", limit: "1" };
@@ -68,10 +76,10 @@ export async function retryBookingEmail(_previous: string, form: FormData): Prom
 }
 
 export async function saveBookingHours(_previous: BookingHoursResult, form: FormData): Promise<BookingHoursResult> {
-  const { t } = await getI18n();
+  const { t, locale } = await getI18n();
   try {
-    const access = await getAdminAccess();
-    if (!access) return { error: t("Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.") };
+    const { access, error } = await getAdminActionAccess(locale);
+    if (!access) return { error };
     const branch = getBranch(form.get("branchId"));
     if (!branch || (!access.isMaster && branch.id !== access.branch.id)) {
       return { error: t("Bạn không có quyền chỉnh giờ nhận đặt bàn của chi nhánh này.") };
@@ -95,8 +103,9 @@ export async function saveBookingHours(_previous: BookingHoursResult, form: Form
 }
 
 export async function reviewBooking(form: FormData) {
-  const access = await getAdminAccess();
-  if (!access) redirect("/admin");
+  const { locale } = await getI18n();
+  const { access } = await getAdminActionAccess(locale);
+  if (!access) redirect("/admin?notice=limited");
   const id = String(form.get("id") ?? "");
   if (!/^[\da-f]{8}(?:-[\da-f]{4}){3}-[\da-f]{12}$/i.test(id)) return;
   const status = form.get("status");

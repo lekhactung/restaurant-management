@@ -1,0 +1,48 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Segoe UI
+title Use case khách hàng
+actor "Khách hàng" as A
+actor "Google Maps" as Maps
+actor "Gemini" as Gemini
+actor "Resend" as Mail
+actor "Quản trị viên" as Admin
+rectangle "Liu Shan Men - Website" {
+  usecase "UC01\nXem giới thiệu nhà hàng" as UC01
+  usecase "UC02\nXem thông tin và\nliên hệ chi nhánh" as UC02
+  usecase "UC03\nXem bản đồ và chỉ đường" as UC03
+  usecase "UC04\nXem thực đơn theo chi nhánh" as UC04
+  usecase "UC05\nXem tin ưu đãi" as UC05
+  usecase "UC06\nTải banner ưu đãi" as UC06
+  usecase "UC07\nTra cứu câu hỏi thường gặp" as UC07
+  usecase "UC08\nHỏi đáp với chatbot" as UC08
+  usecase "UC09\nGửi yêu cầu đặt bàn trực tuyến" as UC09
+  usecase "UC10\nGửi phản ánh, đánh giá và góp ý" as UC10
+  usecase "UC11\nĐổi ngôn ngữ website" as UC11
+  usecase "H01\nThử gửi email cho chi nhánh" as H01
+  usecase "H02\nTra cứu tri thức theo chi nhánh" as H02
+}
+A -- UC01
+A -- UC02
+A -- UC03
+A -- UC04
+A -- UC05
+A -- UC06
+A -- UC07
+A -- UC08
+A -- UC09
+A -- UC10
+A -- UC11
+Maps -- UC03
+Gemini -- UC08 : khi khả dụng
+Mail -- H01
+Admin -- UC11
+UC08 ..> H02 : <<include>>
+UC09 ..> H01 : <<include>>
+note bottom
+Khách sử dụng các chức năng công khai không cần đăng nhập.
+Gemini chỉ soạn câu trả lời khi khả dụng; chatbot có câu trả lời dự phòng từ nguồn.
+H01 và H02 là hành vi hỗ trợ, không cộng thêm vào danh mục 31 use case.
+end note
+@enduml

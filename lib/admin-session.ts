@@ -33,15 +33,15 @@ export const getAdminAccess = cache(async () => {
   if (!token || !/^[A-Za-z0-9_-]{43}$/.test(token)) return null;
   const [session] = await databaseRequest<{
     auth_version: string | null;
-    admin: { branch_id: string; is_active: boolean; is_master: boolean; auth_version: string } | null;
+    admin: { id: string; branch_id: string; is_active: boolean; is_master: boolean; auth_version: string } | null;
   }[]>("admin_sessions", {
     token_hash: `eq.${sessionHash(token)}`, expires_at: `gt.${Date.now()}`,
-    select: "auth_version,admin:admins!inner(branch_id,is_active,is_master,auth_version)", limit: "1",
+    select: "auth_version,admin:admins!inner(id,branch_id,is_active,is_master,auth_version)", limit: "1",
   });
   const admin = session?.admin;
   const branch = getBranch(admin?.branch_id);
   return admin?.is_active && session.auth_version === admin.auth_version && branch
-    ? { branch, isMaster: admin.is_master === true } : null;
+    ? { id: admin.id, branch, isMaster: admin.is_master === true } : null;
 });
 
 export async function getAdminBranch(requestedId?: unknown) {

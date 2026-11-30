@@ -1,0 +1,36 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Segoe UI
+title Use case phản hồi ưu đãi và báo cáo
+actor "Quản trị viên" as A
+actor "Master admin" as M
+M --|> A
+rectangle "Liu Shan Men - Website" {
+  usecase "UC20\nXem và tra cứu\nphản hồi khách hàng" as UC20
+  usecase "UC21\nCập nhật trạng thái\nxử lý phản hồi" as UC21
+  usecase "UC22\nXem danh sách ưu đãi quản trị" as UC22
+  usecase "UC23\nĐăng tin ưu đãi" as UC23
+  usecase "UC24\nSửa tin ưu đãi" as UC24
+  usecase "UC25\nXem trước tin ưu đãi" as UC25
+  usecase "UC26\nẨn hoặc hiện tin ưu đãi" as UC26
+  usecase "UC28\nXem báo cáo đặt bàn" as UC28
+  usecase "UC29\nXem báo cáo phản hồi" as UC29
+}
+A -- UC20
+A -- UC21
+A -- UC22
+A -- UC23
+A -- UC24
+A -- UC25
+A -- UC26
+A -- UC28
+A -- UC29
+UC23 ..> UC25 : <<include>>
+UC24 ..> UC25 : <<include>>
+note bottom
+Admin chi nhánh: phản hồi/báo cáo của mình và tin ưu đãi chỉ áp dụng riêng chi nhánh mình.
+Master admin: cả ba chi nhánh, được quản lý tin ưu đãi áp dụng nhiều chi nhánh.
+Tạo và sửa tin đều có phần xem trước; đăng nhập hợp lệ là tiền điều kiện quản trị.
+end note
+@enduml

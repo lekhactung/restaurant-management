@@ -7,7 +7,8 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "node --test tests/database.test.mjs tests/rag.test.mjs",
+    "test": "node --test tests/database.test.mjs tests/promotion-cleanup.test.mjs tests/rag.test.mjs tests/rate-limit.test.mjs",
+    "banners:cleanup": "node scripts/cleanup-promotion-banners.mjs",
     "admin:create": "node scripts/create-admin.mjs",
     "admin:create-master": "node scripts/create-admin.mjs --master",
     "test:smoke": "node scripts/smoke.mjs"
@@ -20,7 +21,8 @@
     "@vercel/analytics": "^2.0.1",
     "next": "16.4.5",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "sharp": "0.35.5"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "^4",

@@ -4,6 +4,10 @@ import { afterEach, beforeEach, test } from "node:test";
 
 registerHooks({ resolve(specifier, context, nextResolve) {
   if (specifier === "server-only") return { url: "data:text/javascript,export {};", shortCircuit: true };
+  if (specifier === "@/lib/rate-limit") return {
+    url: `data:text/javascript,${encodeURIComponent('export const checkRateLimit = async () => { if (globalThis.ragRateLimitFailure) throw new Error("SECRET_HEADER_DETAIL"); return globalThis.ragRateLimitError ?? null; };')}`,
+    shortCircuit: true,
+  };
   if (specifier === "@google/genai") return {
     url: `data:text/javascript,${encodeURIComponent('export class GoogleGenAI { constructor(options) { this.interactions = { create: (params, requestOptions) => globalThis.ragGeminiMock(options, params, requestOptions) }; } }')}`,
     shortCircuit: true,
@@ -34,6 +38,8 @@ const originalGeminiEnv = { GEMINI_API_KEY: process.env.GEMINI_API_KEY, GEMINI_M
 beforeEach(() => {
   delete process.env.GEMINI_API_KEY;
   delete process.env.GEMINI_MODEL;
+  delete globalThis.ragRateLimitError;
+  delete globalThis.ragRateLimitFailure;
   globalThis.ragGeminiMock = () => assert.fail("Unexpected Gemini call");
 });
 afterEach(() => {
@@ -524,24 +530,18 @@ test("public chat retains grounded fallbacks without exposing configuration or p
   }
 });
 
-test("public chat limits each visitor and total requests, then reopens after the window", async t => {
-  let now = 1_800_000_120_000;
-  t.mock.method(Date, "now", () => now);
-  t.after(() => { delete globalThis.ragHeaders; });
-  for (let visitor = 0; visitor < 5; visitor++) {
-    globalThis.ragHeaders = new Headers({ "x-forwarded-for": `192.0.2.${visitor}, 127.0.0.1` });
-    for (let count = 0; count < 6; count++) assert.match((await askCustomerChat("hotline Tân Bình")).answer, /0886146363/);
-    assert.match((await askCustomerChat("hotline Tân Bình")).error, /một phút/);
-  }
-  globalThis.ragHeaders = new Headers({ "x-forwarded-for": "192.0.2.99" });
-  assert.match((await askCustomerChat("hotline Tân Bình")).error, /một phút/);
-  now += 60_000;
+test("public chat respects shared admission before calling the provider", async () => {
+  process.env.GEMINI_API_KEY = "test-public-key";
+  globalThis.ragRateLimitError = "Bạn thao tác quá nhanh. Vui lòng thử lại sau 60 giây.";
+  assert.deepEqual(await askCustomerChat("hotline Tân Bình"), { error: globalThis.ragRateLimitError });
+  delete globalThis.ragRateLimitError;
+  delete process.env.GEMINI_API_KEY;
   assert.match((await askCustomerChat("hotline Tân Bình")).answer, /0886146363/);
 });
 
 test("public chat does not leak request errors to customers", async t => {
-  globalThis.ragHeaders = { get() { throw new Error("SECRET_HEADER_DETAIL"); } };
-  t.after(() => { delete globalThis.ragHeaders; });
+  globalThis.ragRateLimitFailure = true;
+  t.after(() => { delete globalThis.ragRateLimitFailure; });
   const response = await askCustomerChat("hotline");
   assert.match(response.error, /Chưa gửi được câu hỏi/);
   assert.doesNotMatch(JSON.stringify(response), /SECRET_HEADER_DETAIL/);

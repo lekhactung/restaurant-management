@@ -73,7 +73,7 @@ export default function PromotionForm({ promotion, requestId, branchId, isMaster
             const selected = event.target.files?.[0];
             if (!selected) return;
             if (selected.size > maxBannerBytes || !selected.size || !bannerTypes.includes(selected.type)) {
-              setUploadError(t("Chọn ảnh JPG, PNG hoặc WebP hợp lệ, tối đa 3 MB."));
+              setUploadError(t("Chọn ảnh JPG, PNG hoặc WebP tĩnh hợp lệ, tối đa 3 MB và 25 triệu pixel."));
               event.target.value = "";
               return;
             }
@@ -82,6 +82,7 @@ export default function PromotionForm({ promotion, requestId, branchId, isMaster
             setPreview(URL.createObjectURL(selected));
           }} />
         <span id={hintId} className="field-hint">{t("JPG, PNG hoặc WebP, tối đa 3 MB. Nên dùng ảnh ngang 1600 × 900 px.")}{promotion && ` ${t("Không chọn ảnh mới để giữ banner hiện tại.")}`}</span>
+        <span className="field-hint">{t("Ảnh tĩnh, tối đa 25 triệu pixel. Hệ thống tự giảm dung lượng và giữ nguyên tỷ lệ.")}</span>
         {file && <span className="field-hint">{file.name}</span>}
       </label>
       {uploadError && <p className="form-error" role="alert">{uploadError}</p>}
@@ -111,7 +112,7 @@ export default function PromotionForm({ promotion, requestId, branchId, isMaster
       <div className="filter-list promotion-preview-languages" role="group" aria-label={t("Ngôn ngữ xem trước")}>
         {locales.map(language => <button key={language} className="filter-button" type="button" aria-pressed={(previewLanguage ?? locale) === language} onClick={() => setPreviewLanguage(language)}>{localeNames[language]}</button>)}
       </div>
-      <PromotionCard preview descriptionLocale={previewLanguage ?? locale} promotion={{ title: title || t("Tiêu đề ưu đãi"), ...descriptions, banner_url: preview || promotion?.banner_url || "", branch_ids: selectedBranches }} />
+      <PromotionCard preview descriptionLocale={previewLanguage ?? locale} promotion={{ title: title || t("Tiêu đề ưu đãi"), ...descriptions, banner_url: preview || promotion?.banner_url || "", banner_path: preview ? undefined : promotion?.banner_path, branch_ids: selectedBranches }} />
     </aside>
     {result.error && <p className="form-error" role="alert">{result.error}</p>}
     {result.success && <p className="form-success" role="status">{result.success}</p>}

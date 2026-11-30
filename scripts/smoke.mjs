@@ -69,7 +69,7 @@ for (const path of ["/", "/promotions", "/menu", "/menu?branch=tan-binh", "/menu
       }
     }
     if (path === "/") {
-      assert.match(html, /id="promotions-title"/, "The homepage must include the offers board");
+      assert.match(html, /<a\b[^>]*href="\/promotions"/, "The homepage must link to the offers page");
       assert.match(html, /id="ban-do"/, "The homepage must include the map section");
       assert.equal((html.match(/<iframe\b/g) || []).length, 3, "All three branch maps must render");
       assert.match(html, /Tân Bình/, "The new branch must appear on the homepage");

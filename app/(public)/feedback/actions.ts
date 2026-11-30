@@ -6,9 +6,10 @@ import { isBookingDate, restaurantClock } from "@/lib/booking";
 import { databaseRequest } from "@/lib/db";
 import type { FeedbackResult } from "@/lib/feedback";
 import { getI18n } from "@/lib/locale";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export async function submitFeedback(_previous: FeedbackResult, form: FormData): Promise<FeedbackResult> {
-  const { t } = await getI18n();
+  const { t, locale } = await getI18n();
   const id = String(form.get("requestId") ?? "");
   const branch = getBranch(form.get("branchId"));
   const diningAt = String(form.get("diningAt") ?? "");
@@ -29,6 +30,8 @@ export async function submitFeedback(_previous: FeedbackResult, form: FormData):
   if (!content || content.length > 5000) return { error: t("Vui lòng nhập nội dung từ 1 đến 5.000 ký tự.") };
 
   try {
+    const blocked = await checkRateLimit("feedback", { locale });
+    if (blocked) return { error: blocked };
     const [created] = await databaseRequest<{ ticket_number: number }[]>("feedback_tickets", { on_conflict: "id", select: "ticket_number" }, {
       method: "POST", headers: { Prefer: "resolution=ignore-duplicates,return=representation" },
       body: JSON.stringify({ id, branch_id: branch.id, dining_at: `${diningAt}:00+07:00`, customer_phone: customerPhone, staff_name: staffName, content }),

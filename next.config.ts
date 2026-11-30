@@ -2,7 +2,10 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   output: "standalone",
-  /* config options here */
+  images: {
+    // Keep existing image quality and allow clearer text on promotional banners.
+    qualities: [75, 85],
+  },
   experimental: {
     agentFeedback: true,
     serverActions: { bodySizeLimit: "4mb" },

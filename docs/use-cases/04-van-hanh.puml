@@ -1,0 +1,18 @@
+@startuml
+left to right direction
+skinparam shadowing false
+skinparam defaultFontName Segoe UI
+title Use case vận hành hệ thống
+actor "Người vận hành" as A
+rectangle "Liu Shan Men - Công cụ vận hành" {
+  usecase "UC30\nTạo tài khoản quản trị bằng CLI" as UC30
+  usecase "UC31\nRà soát và dọn banner\nkhông còn được dùng" as UC31
+}
+A -- UC30
+A -- UC31
+note bottom
+UC30: admin:create hoặc admin:create-master; nhập mật khẩu ẩn trong terminal.
+UC31: banners:cleanup mặc định dry run; thêm -- --apply mới thực hiện xóa.
+Quyền chạy script phụ thuộc môi trường server/database, không phải quyền master trên website.
+end note
+@enduml

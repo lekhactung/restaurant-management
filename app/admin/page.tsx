@@ -8,7 +8,7 @@ import PageBanner from "@/components/layout/PageBanner";
 import AdminLogin from "@/components/booking/AdminLogin";
 import BookingForm from "@/components/booking/BookingForm";
 import BookingEmailStatus from "@/components/booking/BookingEmailStatus";
-import { getAdminAccess } from "@/lib/admin-session";
+import { getAdminPageAccess } from "@/lib/admin-action-access";
 import { branches, getBranch } from "@/data/company";
 import { bookingCalendarWeek, bookingSources, bookingStatuses, isBookingDate, restaurantClock, type Booking, type BookingStatus } from "@/lib/booking";
 import { formatDate, intlLocales } from "@/lib/i18n";
@@ -27,15 +27,16 @@ const filters = [
   { label: bookingStatuses.declined, value: "declined" },
 ];
 
-type AdminProps = { searchParams: Promise<{ status?: string | string[]; date?: string | string[]; branch?: string | string[] }> };
+type AdminProps = { searchParams: Promise<{ status?: string | string[]; date?: string | string[]; branch?: string | string[]; notice?: string | string[] }> };
 
 async function AdminContent({ searchParams }: AdminProps) {
   const { t, locale } = await getI18n();
   await connection();
-  const access = await getAdminAccess();
+  const { access, error, limited } = await getAdminPageAccess(locale);
+  if (limited) return <p className="form-error" role="alert">{error}</p>;
   if (!access) return <AdminLogin />;
 
-  const { status, date, branch: branchId } = await searchParams;
+  const { status, date, branch: branchId, notice } = await searchParams;
   const branch = access.isMaster ? getBranch(branchId) : access.branch;
   const branchQuery = access.isMaster ? { branch: branch?.id ?? "all" } : {};
   const active = filters.find((filter) => filter.value === status)?.value ?? "";
@@ -49,6 +50,7 @@ async function AdminContent({ searchParams }: AdminProps) {
 
   return (
     <>
+      {notice === "limited" && <p className="form-error" role="alert">{t("Chưa cập nhật đặt bàn. Vui lòng đợi ít phút rồi thử lại.")}</p>}
       <p className="admin-branch"><strong>{access.isMaster ? "Master admin · " : ""}{branch ? t("Chi nhánh {branch}", { branch: branch.name }) : t("Tất cả chi nhánh")}</strong>{branch?.address}</p>
       {access.isMaster && <nav className="filter-list admin-branch-filter" aria-label={t("Chi nhánh")}>
         {[{ id: "all", name: t("Tất cả chi nhánh") }, ...branches].map(({ id, name }) => (

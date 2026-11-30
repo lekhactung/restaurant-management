@@ -6,7 +6,7 @@ import AdminLogin from "@/components/booking/AdminLogin";
 import BookingHoursForm from "@/components/booking/BookingHoursForm";
 import PageBanner from "@/components/layout/PageBanner";
 import { branches } from "@/data/company";
-import { getAdminAccess } from "@/lib/admin-session";
+import { getAdminPageAccess } from "@/lib/admin-action-access";
 import { getBookingHours } from "@/lib/db";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -16,7 +16,9 @@ export async function generateMetadata(): Promise<Metadata> {
 
 async function SettingsContent() {
   await connection();
-  const access = await getAdminAccess();
+  const { locale } = await getI18n();
+  const { access, error, limited } = await getAdminPageAccess(locale);
+  if (limited) return <p className="form-error" role="alert">{error}</p>;
   if (!access) return <AdminLogin />;
   const hours = await getBookingHours(access.isMaster ? undefined : access.branch.id);
   const managedBranches = access.isMaster ? branches : [access.branch];

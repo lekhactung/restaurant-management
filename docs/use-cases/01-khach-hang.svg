@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1540" height="1370" viewBox="0 0 1540 1370" role="img" aria-labelledby="title desc">
+<title id="title">Use case khách hàng</title><desc id="desc">11 mục tiêu công khai và các dịch vụ hỗ trợ. UC01, UC02, UC03, UC04, UC05, UC06, UC07, UC08, UC09, UC10, UC11.</desc>
+<defs><marker id="open-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto"><path d="M1,1L9,5L1,9" fill="none" stroke="#567090" stroke-width="1.3"/></marker><marker id="triangle" viewBox="0 0 14 14" refX="12" refY="7" markerWidth="16" markerHeight="16" orient="auto"><path d="M1,1L12,7L1,13Z" fill="white" stroke="#253858" stroke-width="1.2"/></marker></defs>
+<style>text{font-family:'Segoe UI',Arial,sans-serif;fill:#172e48}.title{font-size:32px;font-weight:700}.subtitle{font-size:18px;fill:#52667b}.body{font-size:17px}.actor{font-size:18px;font-weight:600}.id{font-size:15px;font-weight:700;fill:#346088}.uc-label{font-size:18px}.relation{font-size:15px;fill:#52667b;paint-order:stroke;stroke:white;stroke-width:6px;stroke-linejoin:round}.uc{fill:#fff;stroke:#456d96;stroke-width:1.7}.support{fill:#edf6fa;stroke:#678da1;stroke-width:1.6}.association{stroke:#8295a7;stroke-width:1.3;fill:none}.include{stroke:#567090;stroke-width:1.5;fill:none;stroke-dasharray:7 5}.inherit{stroke:#253858;stroke-width:1.8;fill:none}.boundary{fill:#f7f9fc;stroke:#9aafc2;stroke-width:1.5}.boundary-title{font-size:16px;font-weight:700;fill:#4d657c}.footer{font-size:16px;fill:#52667b}</style>
+<rect width="1540" height="1370" fill="white"/>
+<text x="48" y="60" class="title" text-anchor="start">Use case khách hàng</text><text x="48" y="94" class="subtitle" text-anchor="start">11 mục tiêu công khai và các dịch vụ hỗ trợ</text>
+<rect x="260" y="135" width="1040" height="1070" rx="12" class="boundary"/>
+<text x="285" y="164" class="boundary-title" text-anchor="start">LIU SHAN MEN · WEBSITE VÀ NGHIỆP VỤ SERVER</text>
+<path d="M150,660L355,215" class="association"/>
+<path d="M150,660L355,305" class="association"/>
+<path d="M150,660L355,395" class="association"/>
+<path d="M150,660L355,485" class="association"/>
+<path d="M150,660L355,575" class="association"/>
+<path d="M150,660L355,665" class="association"/>
+<path d="M150,660L355,755" class="association"/>
+<path d="M150,660L355,845" class="association"/>
+<path d="M150,660L355,935" class="association"/>
+<path d="M150,660L355,1025" class="association"/>
+<path d="M150,660L355,1115" class="association"/>
+<path d="M845,395H1410" class="association"/>
+<path d="M845,845H1365V775H1410" class="association"/>
+<path d="M820,825L940,743" class="include" marker-end="url(#open-arrow)"/><text x="915" y="760" class="relation" text-anchor="middle">&lt;&lt;include&gt;&gt;</text>
+<path d="M845,935H895" class="include" marker-end="url(#open-arrow)"/><text x="872" y="883" class="relation" text-anchor="middle">&lt;&lt;include&gt;&gt;</text>
+<path d="M1265,935H1410" class="association"/>
+<path d="M845,1115H1410" class="association"/><g><ellipse cx="600" cy="215" rx="245" ry="40" class="uc"/><text x="600" y="210" class="id" text-anchor="middle">UC01</text><text x="600" y="232" class="uc-label" text-anchor="middle">Xem giới thiệu nhà hàng</text></g>
+<g><ellipse cx="600" cy="305" rx="245" ry="40" class="uc"/><text x="600" y="289" class="id" text-anchor="middle">UC02</text><text x="600" y="311" class="uc-label" text-anchor="middle">Xem thông tin và</text><text x="600" y="333" class="uc-label" text-anchor="middle">liên hệ chi nhánh</text></g>
+<g><ellipse cx="600" cy="395" rx="245" ry="40" class="uc"/><text x="600" y="390" class="id" text-anchor="middle">UC03</text><text x="600" y="412" class="uc-label" text-anchor="middle">Xem bản đồ và chỉ đường</text></g>
+<g><ellipse cx="600" cy="485" rx="245" ry="40" class="uc"/><text x="600" y="480" class="id" text-anchor="middle">UC04</text><text x="600" y="502" class="uc-label" text-anchor="middle">Xem thực đơn theo chi nhánh</text></g>
+<g><ellipse cx="600" cy="575" rx="245" ry="40" class="uc"/><text x="600" y="570" class="id" text-anchor="middle">UC05</text><text x="600" y="592" class="uc-label" text-anchor="middle">Xem tin ưu đãi</text></g>
+<g><ellipse cx="600" cy="665" rx="245" ry="40" class="uc"/><text x="600" y="660" class="id" text-anchor="middle">UC06</text><text x="600" y="682" class="uc-label" text-anchor="middle">Tải banner ưu đãi</text></g>
+<g><ellipse cx="600" cy="755" rx="245" ry="40" class="uc"/><text x="600" y="750" class="id" text-anchor="middle">UC07</text><text x="600" y="772" class="uc-label" text-anchor="middle">Tra cứu câu hỏi thường gặp</text></g>
+<g><ellipse cx="600" cy="845" rx="245" ry="40" class="uc"/><text x="600" y="840" class="id" text-anchor="middle">UC08</text><text x="600" y="862" class="uc-label" text-anchor="middle">Hỏi đáp với chatbot</text></g>
+<g><ellipse cx="600" cy="935" rx="245" ry="40" class="uc"/><text x="600" y="930" class="id" text-anchor="middle">UC09</text><text x="600" y="952" class="uc-label" text-anchor="middle">Gửi yêu cầu đặt bàn trực tuyến</text></g>
+<g><ellipse cx="600" cy="1025" rx="245" ry="40" class="uc"/><text x="600" y="1020" class="id" text-anchor="middle">UC10</text><text x="600" y="1042" class="uc-label" text-anchor="middle">Gửi phản ánh, đánh giá và góp ý</text></g>
+<g><ellipse cx="600" cy="1115" rx="245" ry="40" class="uc"/><text x="600" y="1110" class="id" text-anchor="middle">UC11</text><text x="600" y="1132" class="uc-label" text-anchor="middle">Đổi ngôn ngữ website</text></g>
+<text x="1130" y="831" class="relation" text-anchor="middle">khi khả dụng</text>
+<g><ellipse cx="1080" cy="715" rx="185" ry="40" class="support"/><text x="1080" y="699" class="id" text-anchor="middle">H02</text><text x="1080" y="721" class="uc-label" text-anchor="middle">Tra cứu tri thức</text><text x="1080" y="743" class="uc-label" text-anchor="middle">theo chi nhánh</text></g>
+<g><ellipse cx="1080" cy="935" rx="185" ry="40" class="support"/><text x="1080" y="919" class="id" text-anchor="middle">H01</text><text x="1080" y="941" class="uc-label" text-anchor="middle">Thử gửi email</text><text x="1080" y="963" class="uc-label" text-anchor="middle">cho chi nhánh</text></g>
+<g stroke="#253858" stroke-width="2.5" fill="none"><circle cx="120" cy="624" r="15"/><path d="M120,639V685M90,654H150M120,685L95,722M120,685L145,722"/></g><text x="120" y="748" class="actor" text-anchor="middle">Khách hàng</text><g stroke="#253858" stroke-width="2.5" fill="none"><circle cx="1440" cy="359" r="15"/><path d="M1440,374V420M1410,389H1470M1440,420L1415,457M1440,420L1465,457"/></g><text x="1440" y="483" class="actor" text-anchor="middle">Google Maps</text><g stroke="#253858" stroke-width="2.5" fill="none"><circle cx="1440" cy="739" r="15"/><path d="M1440,754V800M1410,769H1470M1440,800L1415,837M1440,800L1465,837"/></g><text x="1440" y="863" class="actor" text-anchor="middle">Gemini</text><g stroke="#253858" stroke-width="2.5" fill="none"><circle cx="1440" cy="899" r="15"/><path d="M1440,914V960M1410,929H1470M1440,960L1415,997M1440,960L1465,997"/></g><text x="1440" y="1023" class="actor" text-anchor="middle">Resend</text><g stroke="#253858" stroke-width="2.5" fill="none"><circle cx="1440" cy="1079" r="15"/><path d="M1440,1094V1140M1410,1109H1470M1440,1140L1415,1177M1440,1140L1465,1177"/></g><text x="1440" y="1203" class="actor" text-anchor="middle">Quản trị viên</text>
+<path d="M48,1225H1492" stroke="#d8e1e9"/>
+<text x="48" y="1247" class="footer" text-anchor="start">Khách sử dụng các chức năng công khai không cần đăng nhập.</text>
+<text x="48" y="1275" class="footer" text-anchor="start">Gemini chỉ soạn câu trả lời khi khả dụng; chatbot có câu trả lời dự phòng từ nguồn.</text>
+<text x="48" y="1303" class="footer" text-anchor="start">H01 và H02 là hành vi hỗ trợ, không cộng thêm vào danh mục 31 use case.</text>
+<text x="1492" y="1348" class="footer" text-anchor="end">Mã nguồn tại 30/11/2026</text>
+</svg>

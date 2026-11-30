@@ -76,6 +76,8 @@ jobs:
             done
           done
           docker exec -i "$POSTGRES_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/schema.sql
+          docker exec -i "$POSTGRES_CONTAINER" psql -U postgres -v ON_ERROR_STOP=1 < supabase/tests/rate-limits.sql
+          bash supabase/tests/rate-limits-concurrency.sh
 
   publish:
     name: Publish tested Docker image

@@ -51,6 +51,8 @@ Khi chưa cấu hình hoặc Supabase không kết nối được, yêu cầu gh
 
 ## CI và production
 
+Trước khi deploy phiên bản có chống spam, chạy [migration rate limiting](../supabase/migrations/20261130090000_server_rate_limits.sql) và cấu hình `RATE_LIMIT_SECRET`. RPC chỉ cho backend gọi và dùng chung bộ đếm giữa các instance. Xem [kích hoạt, hạn mức và dọn bộ đếm](rate-limiting.md); thiếu cấu hình sẽ từ chối các thao tác được bảo vệ.
+
 CI dùng mock HTTP và PostgreSQL tạm, không kết nối project thật hoặc yêu cầu Supabase secret trong GitHub Actions. Schema production được thiết lập thủ công ở bước 2; pipeline không tự chạy migration lên database thật.
 
 Build Docker image không nhận Supabase key. Khi triển khai, cấu hình URL/key vào runtime. Với Compose, thêm hai biến Supabase ở trên vào `.env.production`, rồi chạy các lệnh trong [hướng dẫn triển khai](deployment.md). Không đưa mật khẩu đăng nhập admin vào Compose hoặc GitHub Secrets.

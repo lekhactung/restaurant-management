@@ -5,6 +5,7 @@ import { isBookingDate, lastBookingTime, maxGuests, restaurantClock, timeSlots, 
 import { notifyBooking } from "@/lib/booking-email";
 import { databaseRequest, getBookingHours } from "@/lib/db";
 import { createTranslator, type Locale } from "@/lib/i18n";
+import { checkRateLimit } from "@/lib/rate-limit";
 
 export async function createBooking(form: FormData, branch: Branch | undefined, source: BookingSource, locale: Locale = "vi"): Promise<BookingResult> {
   const t = createTranslator(locale);
@@ -32,6 +33,10 @@ export async function createBooking(form: FormData, branch: Branch | undefined, 
   }
 
   try {
+    if (source === "website") {
+      const blocked = await checkRateLimit("booking", { locale });
+      if (blocked) return { error: blocked };
+    }
     const findBooking = async () => {
       const query: Record<string, string> = { id: `eq.${id}`, select: "*", limit: "1" };
       if (source !== "website") query.branch_id = `eq.${branch.id}`;

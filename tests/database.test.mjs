@@ -3,12 +3,15 @@ import { readFileSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { after, before, beforeEach, test } from "node:test";
+import sharp from "sharp";
 
 // Load the actual server modules with Node's TypeScript support and isolated Next.js APIs.
 registerHooks({
   resolve(specifier, context, nextResolve) {
     const stubs = {
       "server-only": "export {};",
+      // Workflow tests isolate admission; rate-limit.test.mjs exercises the real guard.
+      "@/lib/rate-limit": "export const checkRateLimit = async () => null;",
       "next/headers": "export const cookies = async () => globalThis.restaurantTestCookies;",
       "next/cache": "export const revalidatePath = () => {};",
       "next/navigation": "export const redirect = (url) => { throw new Error('redirect:' + url); };",
@@ -24,7 +27,8 @@ const { reportDateRange } = await import("../lib/reports.ts");
 const { submitFeedback } = await import("../app/(public)/feedback/actions.ts");
 const { updateFeedbackStatus } = await import("../app/admin/feedback/actions.ts");
 const { savePromotion, togglePromotion } = await import("../app/admin/promotions/actions.ts");
-const { getPromotions } = await import("../lib/promotion-store.ts");
+const { getPromotions, uploadPromotionBanner } = await import("../lib/promotion-store.ts");
+const { GET: getPromotionBanner } = await import("../app/promotion-banners/[promotionId]/[filename]/route.ts");
 const { countPromotionWords, getPromotionDescription } = await import("../lib/promotions.ts");
 const { feedbackReference } = await import("../lib/feedback.ts");
 const { submitBooking } = await import("../app/(public)/booking/actions.ts");
@@ -43,7 +47,7 @@ const savedEnv = Object.fromEntries(envNames.map((name) => [name, process.env[na
 const testPassword = randomBytes(24).toString("base64url");
 const testToken = randomBytes(32).toString("base64url");
 const testAdmin = { id: randomUUID(), username: `test_${randomBytes(8).toString("hex")}`, branch_id: branches[0].id, auth_version: randomUUID(), is_active: true, is_master: false, password_hash: "" };
-const activeSession = () => ({ auth_version: testAdmin.auth_version, admin: { branch_id: testAdmin.branch_id, is_active: true, is_master: testAdmin.is_master, auth_version: testAdmin.auth_version } });
+const activeSession = () => ({ auth_version: testAdmin.auth_version, admin: { id: testAdmin.id, branch_id: testAdmin.branch_id, is_active: true, is_master: testAdmin.is_master, auth_version: testAdmin.auth_version } });
 before(async () => { testAdmin.password_hash = await hashAdminPassword(testPassword); });
 
 beforeEach(() => {
@@ -1054,7 +1058,7 @@ test("feedback lists keep branch and status filters across pages without truncat
   assert.equal(service.rows.size, 28);
 });
 
-const bannerPng = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aX1sAAAAASUVORK5CYII=", "base64");
+const bannerPng = await sharp({ create: { width: 1, height: 1, channels: 3, background: "red" } }).png().toBuffer();
 
 function promotionForm() {
   const form = new FormData();
@@ -1071,8 +1075,11 @@ function mockPromotions(t) {
     assert.equal(new Headers(options.headers).get("apikey"), process.env.SUPABASE_SECRET_KEY);
     if (url.pathname.startsWith("/storage/v1/object/")) {
       assert.equal(options.method, "POST");
-      assert.equal(new Headers(options.headers).get("Content-Type"), "image/png");
-      assert.match(url.pathname, /promotion-banners\/[\da-f-]{36}\/[\da-f-]{36}\.png$/);
+      assert.equal(new Headers(options.headers).get("Content-Type"), "image/webp");
+      assert.equal(new Headers(options.headers).get("Cache-Control"), "max-age=2592000");
+      assert.equal(new Headers(options.headers).get("x-upsert"), "false");
+      assert.equal((await sharp(options.body).metadata()).format, "webp");
+      assert.match(url.pathname, /promotion-banners\/[\da-f-]{36}\/[\da-f-]{36}\.webp$/);
       if (service.failUpload) return new Response(null, { status: 503 });
       service.uploads.push(url.pathname);
       return Response.json({ Key: url.pathname });
@@ -1105,6 +1112,91 @@ function mockPromotions(t) {
   });
   return service;
 }
+
+test("banner uploads resize and orient real images, strip metadata and preserve small dimensions", async (t) => {
+  const uploaded = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    uploaded.push({ url: new URL(url), options });
+    return Response.json({});
+  });
+  for (const [format, width, height, orientation, expectedWidth, expectedHeight] of [
+    ["png", 2400, 1200, 1, 1600, 800],
+    ["jpeg", 2400, 1200, 6, 800, 1600],
+    ["webp", 320, 180, 1, 320, 180],
+  ]) {
+    const bytes = await sharp({ create: { width, height, channels: 3, background: "red" } })
+      .withMetadata({ orientation }).toFormat(format).toBuffer();
+    const path = await uploadPromotionBanner(randomUUID(), new File([bytes], `banner.${format}`, { type: `image/${format}` }));
+    assert.match(path, /\.webp$/);
+    const { url, options } = uploaded.at(-1);
+    assert.equal(url.pathname, `/storage/v1/object/promotion-banners/${path}`);
+    assert.equal(options.headers["Cache-Control"], "max-age=2592000");
+    const image = await sharp(options.body).metadata();
+    assert.equal(image.format, "webp");
+    assert.equal(image.width, expectedWidth);
+    assert.equal(image.height, expectedHeight);
+    assert.equal(image.orientation, undefined);
+    assert.equal(image.exif, undefined);
+    if (format === "png") assert.ok(options.body.length < bytes.length, "Large PNG banners must use less storage after processing");
+  }
+});
+
+test("corrupt, truncated and excessive pixel images never reach Storage", async (t) => {
+  const network = t.mock.method(globalThis, "fetch", () => { throw new Error("Unexpected upload"); });
+  const tooManyPixels = await sharp({ create: { width: 5001, height: 5000, channels: 3, background: "white" } }).png().toBuffer();
+  for (const [bytes, type] of [
+    [bannerPng.subarray(0, 20), "image/png"],
+    [Buffer.from([0xff, 0xd8, 0xff]), "image/jpeg"],
+    [Buffer.from("RIFFxxxxWEBPbroken"), "image/webp"],
+    [tooManyPixels, "image/png"],
+  ]) assert.equal(await uploadPromotionBanner(randomUUID(), new File([bytes], "banner", { type })), null);
+  assert.equal(network.mock.calls.length, 0);
+});
+
+test("the banner source serves legacy and new images with long caching and no credentials", async (t) => {
+  const id = randomUUID();
+  const fileId = randomUUID();
+  const network = t.mock.method(globalThis, "fetch", async (input, options) => {
+    const url = new URL(input);
+    assert.equal(url.origin, process.env.SUPABASE_URL);
+    assert.ok(url.pathname.startsWith(`/storage/v1/object/public/promotion-banners/${id}/${fileId}.`));
+    assert.equal(options.headers, undefined, "Public image fetches must not forward credentials");
+    assert.equal(options.redirect, "error");
+    return new Response(bannerPng, { headers: { "Content-Type": "image/png" } });
+  });
+  for (const extension of ["jpg", "png", "webp"]) {
+    const response = await getPromotionBanner(new Request("http://localhost"), { params: Promise.resolve({ promotionId: id, filename: `${fileId}.${extension}` }) });
+    assert.equal(response.status, 200);
+    assert.equal(response.headers.get("Cache-Control"), "public, max-age=2592000, immutable");
+    assert.equal(response.headers.get("X-Content-Type-Options"), "nosniff");
+    assert.deepEqual(Buffer.from(await response.arrayBuffer()), bannerPng);
+  }
+  for (const filename of ["image.svg", `../${fileId}.webp`, `${fileId}.webp?url=https://other.example`]) {
+    const response = await getPromotionBanner(new Request("http://localhost"), { params: Promise.resolve({ promotionId: id, filename }) });
+    assert.equal(response.status, 404);
+  }
+  assert.equal(network.mock.calls.length, 3);
+});
+
+test("missing or failed banner fetches are not cached and do not expose upstream errors", async (t) => {
+  let result;
+  t.mock.method(globalThis, "fetch", async () => {
+    if (result instanceof Error) throw result;
+    return result;
+  });
+  for (const [upstream, status] of [
+    [new Response("private upstream details", { status: 404 }), 404],
+    [new Response("private upstream details", { status: 503 }), 502],
+    [new Response("<html/>", { headers: { "Content-Type": "text/html" } }), 502],
+    [new Error("private upstream details"), 502],
+  ]) {
+    result = upstream;
+    const response = await getPromotionBanner(new Request("http://localhost"), { params: Promise.resolve({ promotionId: randomUUID(), filename: `${randomUUID()}.webp` }) });
+    assert.equal(response.status, status);
+    assert.equal(response.headers.get("Cache-Control"), "no-store");
+    assert.equal(await response.text(), "");
+  }
+});
 
 test("offer creation requires a current admin session, valid text and an actual supported image", async (t) => {
   const service = mockPromotions(t);

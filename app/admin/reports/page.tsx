@@ -5,7 +5,7 @@ import { Suspense } from "react";
 import AdminLogin from "@/components/booking/AdminLogin";
 import PageBanner from "@/components/layout/PageBanner";
 import { branches, getBranch } from "@/data/company";
-import { getAdminAccess } from "@/lib/admin-session";
+import { getAdminPageAccess } from "@/lib/admin-action-access";
 import { bookingStatuses } from "@/lib/booking";
 import { getAdminReport } from "@/lib/db";
 import { feedbackReference, feedbackStatuses } from "@/lib/feedback";
@@ -23,7 +23,8 @@ type ReportsProps = { searchParams: Promise<Record<string, string | string[] | u
 async function ReportsContent({ searchParams }: ReportsProps) {
   const { t, locale } = await getI18n();
   await connection();
-  const access = await getAdminAccess();
+  const { access, error, limited } = await getAdminPageAccess(locale);
+  if (limited) return <p className="form-error" role="alert">{error}</p>;
   if (!access) return <AdminLogin />;
   const params = await searchParams;
   const branch = access.isMaster ? getBranch(params.branch) : access.branch;
